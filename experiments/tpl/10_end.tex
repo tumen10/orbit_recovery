@@ -1,0 +1,197 @@
+
+\section{Итоги}\label{sec:summary}
+
+\subsection{Что сделано}
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{7.6cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.5cm}}
+\toprule
+утверждение & статус & где\\
+\midrule
+Модель --- гауссова смесь с центрами на орбите; $d_\cG$ --- метрика; функционал $L$ темы~1.12 и штраф &
+\dok & лемм.~\ref{lem:dist},~\ref{lem:mixture},~\ref{lem:functional}\\
+Линейные тест-функции видят только $P\theta$ и не удовлетворяют Предположению~1 & \dok & утв.~\ref{utv:proj}, сл.~\ref{cor:lin}\\
+Известные неравномерные сдвиги с $\hat p_\ell\ne0$: хватает первого момента и порядка $\sg^2$ наблюдений & \dok &
+утв.~\ref{utv:nonuniform}, зам.~\ref{rem:nonuni}\\
+Штраф $\mathrm{pen}(\theta)$ при конечном $\lambda$ смещает не только представителя, но и орбиту & \dok & зам.~\ref{rem:pen}\\
+Среднее окна --- преобразование Лапласа орбиты; содержит все тензоры моментов & \dok & лемма~\ref{lem:formula}, сл.~\ref{cor:gen}\\
+$\binom{d+M}d$ \emph{скалярных} окон определяют орбиту любого сигнала; векторные --- на открытом множестве центров &
+\dok & теорема~\ref{thm:main}, сл.~\ref{cor:vec}, зам.~\ref{rem:vecfinite}\\
+Хватает $2d+1$ окон в центрах общего положения & \dokpv & теорема~\ref{thm:generic}\\
+Пара, неразличимая многочленами степени $\le3$, но различимая окнами & \dok\ \chis & пример~\ref{ex:deg4}\\
+Цена окна при $\sg\to\infty$: $\sg^{2k}$ с явной постоянной, если орбиты впервые различаются на $T_k$ & \dok\ \chis &
+утв.~\ref{utv:winprice}\\
+Нижняя граница $n^*$ для любой тест-функции через $\chi^2$ & \dok & лемма~\ref{lem:chi2}\\
+Меньше $c\,\sg^{2k}$ наблюдений не хватает никакому методу (при совпадении $T_j$, $j<k$) & \izv &
+теорема~\ref{thm:lower}\\
+\addlinespace
+Среднее окна $\cG$-инвариантно по центру; области точно на орбите дают одно число & \dok & лемма~\ref{lem:lmshift}, разд.~\ref{sec:locmom}\\
+$M$ областей вокруг точек орбиты со смещением $\delta u$ дают локальную идентифицируемость ($\hat u_\ell\ne0$) & \dokpv & теорема~\ref{thm:lmlocal}, \cite{locmom}\\
+$2M$ центров на прямой определяют и орбиту, и неизвестное распределение сдвигов (метод Прони) & \dokpv & \cite[теорема~7.2]{locmom}\\
+Нормированные области: при $s=\sg$ и шаблоне на орбите $M$ областей дают границу Крамера--Рао точно & \dokpv & теорема~\ref{thm:lmeff}(c), \cite{locmom}\\
+Сырые окна дают границу Крамера--Рао лишь в пределе по числу областей & \dokpv & теорема~\ref{thm:lmeff}(b), \cite{locmom}\\
+Неподвижный центр при $\sg\to\infty$ даёт $n^*\asymp\sg^{\,d+4k}$ & \dokpv & \cite[утв.~6.3]{locmom}\\
+GMoM по полиномиальным моментам эффективен при малом SNR & \izv & \cite{balanov}, \srcref{BG7}{с.~7}\\
+При неравномерном распределении сдвигов хватает второго момента, цена $\sg^4$ & \izv & \cite{abbe2019} \srcref{AP1}{с.~1}, \cite{bendory_so3} \srcref{SO3}{с.~3}\\
+Скорость $\sg^6$, неасимптотическая оценка, эффективность при $J\to\infty$ & \dokpv & теоремы~\ref{thm:rates},~\ref{thm:eff}\\
+Оценка по функционалу $L$ на данных & \chis & раздел~\ref{sec:data}\\
+Функция вклада (score) модели --- окно вдоль орбиты; уравнение правдоподобия --- первый момент & \dok & утв.~\ref{utv:score}\\
+Информация Фишера $\approx d\,\Pbar$ & \dokpv & теорема~\ref{thm:identity}\\
+Точные показатели $f$, $g$; универсальность & \dokesk & теоремы~\ref{thm:exponents},~\ref{thm:universal}\\
+Ниже порога цена $\ge d^{f(\alpha)-o(1)}$, выше --- $1+d^{-g(\alpha)+o(1)}$ & \dokpv & теорема~\ref{thm:hdprice}\\
+Цена ниже порога равна $(1+o(1))/\Pbar$ & \gip & гипотеза~\ref{conj:sharp}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Ответ на рабочую гипотезу}
+
+Гипотеза раздела~\ref{sec:hyp} верна в части идентифицируемости и неверна в части цены при фиксированной размерности.
+\begin{enumerate}
+\item Локализованных тест-функций первого порядка хватает для Предположения~1, причём для любого сигнала, тогда как
+многочлены третьей степени разделяют орбиты только типичных сигналов. Конечный явный набор построен для скалярных окон
+(теорема~\ref{thm:main}); для векторных это открытое множество центров или $2d+1$ центров общего положения
+(зам.~\ref{rem:vecfinite}). Причина, по которой это возможно у функций «первого порядка», --- их нелинейность: среднее
+окна содержит все тензоры моментов сразу (сл.~\ref{cor:gen}).
+\item Информационный барьер по моментам локализация не обходит. Если две орбиты впервые различаются тензором момента
+порядка $k$, то при фиксированной размерности нужно порядка $\sg^{2k}$ наблюдений --- и не меньше (теорема~\ref{thm:lower}),
+и не больше у окон (утв.~\ref{utv:winprice}). Для типичного сигнала циклической MRA $k=3$, то есть $\sg^6$; у
+исключительных пар $k$ больше (пример~\ref{ex:deg4}). По постоянной окна в разобранном примере в
+$@@RATIO_SYM@@$--$@@RATIO_WIN@@$ раза дороже нижней границы для $n^*(\varphi)$.
+\item В большой размерности эффективные оценки --- первого порядка, локализованные вдоль орбиты, и выше порога $\alpha=2$
+неизвестные сдвиги почти ничего не стоят \emph{по границе Крамера--Рао} (зам.~\ref{rem:hdcaveat}).
+\end{enumerate}
+
+\subsection{Что не сделано}
+
+\begin{itemize}
+\item Неизвестное неравномерное распределение сдвигов --- следующий шаг работы автора.
+\item Явная конечная решётка центров для \emph{векторных} окон (зам.~\ref{rem:vecfinite}): теорема~\ref{thm:main}
+доказана для скалярных.
+\item Переход от локальной цены $\ncr$ к выборочной сложности конкретной оценки в режиме $d\to\infty$: нужны
+равномерные по $d$ оценки и начальное приближение (зам.~\ref{rem:hdcaveat}).
+\item Выбор $\lambda$ в штрафе темы: при конечном $\lambda$ он смещает орбиту (зам.~\ref{rem:pen}).
+\item Явные постоянные в теореме~\ref{thm:rates}(b) не вычислены. Теорема~\ref{thm:generic} утверждает, что годятся почти
+все наборы из $2d+1$ центров, но не даёт количественной оценки устойчивости; теорема~\ref{thm:main} не даёт устойчивого
+алгоритма.
+\item Оценки Лапласа в теореме~\ref{thm:exponents} и шаг Хансона--Райта в теореме~\ref{thm:universal} нужно расписать
+полностью; гипотеза~\ref{conj:sharp} не доказана.
+\item Непрерывные группы (например, $SO(3)$ в криоэлектронной микроскопии) не рассматривались.
+\end{itemize}
+
+\subsection{Вопросы к профессору}
+
+\begin{enumerate}
+\item Подходит ли теорема~\ref{thm:main} (вместе с теоремой~\ref{thm:generic}) как ответ на Предположение~1 темы 1.12?
+\item При фиксированной размерности показатель $\sg^6$ улучшить нельзя. Какое направление важнее для темы: отсутствие
+условий типичности, постоянная при $\sg^6$ или большая размерность?
+\item Нужен ли штраф $\mathrm{pen}(\theta)$, если орбита оценивается в метрике $d_\cG$ (лемма~\ref{lem:functional}(c))?
+\item Стоит ли доводить до конца гипотезу~\ref{conj:sharp} и оценки Лапласа, то есть готовить раздел~\ref{sec:hd} как
+отдельную статью?
+\end{enumerate}
+
+\appendix
+
+\section{Словарь терминов}\label{app:terms}
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{6.4cm}}
+\toprule
+термин & английский & где определено\\
+\midrule
+орбита, стабилизатор & orbit, stabilizer & определение~\ref{def:orbit}\\
+восстановление орбиты & orbit recovery & определение~\ref{def:model}\\
+выравнивание по многим копиям & multi-reference alignment (MRA) & введение\\
+инвариант & invariant & определение~\ref{def:invariant}\\
+тензор моментов & moment tensor & определение~\ref{def:moments}\\
+спектр мощности, биспектр & power spectrum, bispectrum & лемма~\ref{lem:fourier}\\
+тест-функция (пробная функция) & test function & определение~\ref{def:test}\\
+окно, локализованная линейная тест-функция & window, localized linear test function & определение~\ref{def:window}\\
+окно вдоль орбиты, шаблон & orbit-localized window, template & определение~\ref{def:orbwin}\\
+метод моментов, обобщённый & (generalized) method of moments & определение~\ref{def:functional}\\
+порог различимости $n^*$ & --- & определение~\ref{def:nstar}\\
+расхождение Кульбака--Лейблера, $\chi^2$ & Kullback--Leibler, chi-square divergence & определение~\ref{def:div}\\
+информация Фишера, граница Крамера--Рао & Fisher information, Cram\'er--Rao bound & раздел~\ref{sec:hd}\\
+алгоритм EM & expectation--maximization & утверждение~\ref{utv:score}\\
+вероятность выравнивания $\Pbar$ & alignment probability & определение~\ref{def:pbar}\\
+модель случайных энергий & random energy model & определение~\ref{def:rem}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Как воспроизвести числа}\label{app:code}
+
+Все числа и рисунки воспроизводятся скриптами из папки \texttt{code/} проекта (Python~3 с numpy, scipy, matplotlib,
+mpmath).
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{8.4cm}}
+\toprule
+файл & что делает\\
+\midrule
+\texttt{first\_order\_simple\_checks.py} & все проверки разделов~\ref{sec:setup}--\ref{sec:data} для $d=4$; пишет
+\texttt{first\_order\_simple.json} (около полутора минут)\\
+\texttt{figures\_first\_order.py} & рисунки~\ref{fig:window},~\ref{fig:price}\\
+\texttt{figures\_highdim.py}, \texttt{fisher\_mra.py} & рисунок~\ref{fig:highdim} и таблица раздела~\ref{sec:hd} по
+сохранённым результатам \texttt{orbit\_localization\_results.json} и \texttt{fisher\_mra\_data/exponent\_table.json}\\
+\texttt{make\_main\_tex.py} & собирает \texttt{main.tex} из шаблонов и подставляет числа из JSON\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{99}
+\bibitem{topics} V.~Spokoiny. Topics for students, autumn 2025. Тема 1.12 «Orbit recovery», с.~17--18. В проекте:
+  \texttt{topics2025.pdf}.
+\bibitem{gmm} V.~Spokoiny. Gaussian mixture model. Рукопись, 2026. В проекте: \texttt{GMMmain.pdf}.
+\bibitem{bandeira} A.~S.~Bandeira, B.~Blum-Smith, J.~Kileel, J.~Niles-Weed, A.~Perry, A.~S.~Wein. Estimation under group
+  actions: recovering orbits from invariants. \emph{Appl.\ Comput.\ Harmon.\ Anal.} 66 (2023), 236--319;
+  \href{https://arxiv.org/abs/1712.10163}{arXiv:1712.10163}. В проекте: \texttt{1712.10163v4.pdf}.
+\bibitem{kb} A.~Katsevich, A.~S.~Bandeira. Likelihood maximization and moment matching in low SNR Gaussian mixture
+  models. \emph{Comm.\ Pure Appl.\ Math.} 76 (2023), no.~4, 788--842;
+  \href{https://arxiv.org/abs/2006.15202}{arXiv:2006.15202}. В проекте: \texttt{2006.15202v1.pdf}.
+\bibitem{perry2019} A.~Perry, J.~Weed, A.~S.~Bandeira, P.~Rigollet, A.~Singer. The sample complexity of multireference
+  alignment. \emph{SIAM J.\ Math.\ Data Sci.} 1 (2019), 497--517.
+\bibitem{abbe2019} E.~Abbe, T.~Bendory, W.~Leeb, J.~M.~Pereira, N.~Sharon, A.~Singer. Multireference alignment is easier
+  with an aperiodic translation distribution. \emph{IEEE Trans.\ Inf.\ Theory} 65 (2019), no.~6, 3565--3584.
+\bibitem{romanov2021} E.~Romanov, T.~Bendory, O.~Ordentlich. Multi-reference alignment in high dimensions: sample
+  complexity and phase transition. \emph{SIAM J.\ Math.\ Data Sci.} 3 (2021), 494--523.
+\bibitem{dym} N.~Dym, S.~J.~Gortler. Low dimensional invariant embeddings for universal geometric learning.
+  \href{https://arxiv.org/abs/2205.02956}{arXiv:2205.02956}.
+\bibitem{wilkie} A.~J.~Wilkie. Model completeness results for expansions of the ordered field of real numbers by
+  restricted Pfaffian functions and the exponential function. \emph{J.\ Amer.\ Math.\ Soc.} 9 (1996), 1051--1094.
+\bibitem{vdd} L.~van den Dries. \emph{Tame Topology and O-minimal Structures}. London Math.\ Soc.\ Lecture Note Ser.\ 248,
+  Cambridge Univ.\ Press, 1998.
+\bibitem{hansen1982} L.~P.~Hansen. Large sample properties of generalized method of moments estimators.
+  \emph{Econometrica} 50 (1982), 1029--1054.
+\bibitem{dempster1977} A.~P.~Dempster, N.~M.~Laird, D.~B.~Rubin. Maximum likelihood from incomplete data via the EM
+  algorithm. \emph{J.\ R.\ Stat.\ Soc.\ B} 39 (1977), 1--22.
+\bibitem{derrida1981} B.~Derrida. Random-energy model: an exactly solvable model of disordered systems. \emph{Phys.\ Rev.\
+  B} 24 (1981), 2613--2626.
+\bibitem{locmom} Отдельная записка настоящей работы: \emph{Метод локализованных моментов для восстановления
+  орбиты: области вокруг точек орбиты, идентифицируемость и эффективность}. В проекте:
+  \texttt{localized\_moments.pdf} (исходник \texttt{localized\_moments.tex}).
+\bibitem{balanov} A.~Balanov, T.~Bendory, D.~Edidin. The generalized method of moments is (almost)
+  statistically efficient in low-SNR Gaussian latent-variable models.
+  \href{https://arxiv.org/abs/2605.30095}{arXiv:2605.30095} (2026). В проекте:
+  \texttt{materials/balanov2026\_gmom.pdf}.
+\bibitem{bendory_so3} T.~Bendory, D.~Edidin, I.~Katz, S.~Kreymer, N.~Sharon. Provable orbit recovery over
+  $SO(3)$ from the non-uniform second moment. \href{https://arxiv.org/abs/2602.20590}{arXiv:2602.20590}
+  (2026). В проекте: \texttt{materials/bendory2026\_so3.pdf}.
+\bibitem{proof} Локализованные линейные тест-функции вместо полиномов третьей степени: доказательство Предположения~1
+  темы~1.12. Подробная записка автора, 2026 (\texttt{localized\_first\_order\_proof.pdf}).
+\bibitem{fisher} The Fisher information of high-dimensional multi-reference alignment. Черновик статьи автора, 2026
+  (\texttt{fisher\_mra\_paper.pdf}).
+\end{thebibliography}
+
+\ifsources
+\clearpage
+\section{Страницы из материалов}\label{app:src}
+Ниже вставлены страницы материалов, на которые ссылается текст; нужное место обведено красной рамкой. Номер страницы
+--- номер страницы PDF-файла.
+@@SRCPAGES@@
+\else
+\section{Страницы из материалов}\label{app:src}
+Вставка страниц отключена (\verb|\sourcesfalse| в начале файла). Ссылки «с.~N» относятся к страницам PDF-файлов
+\texttt{topics2025.pdf}, \texttt{GMMmain.pdf}, \texttt{1712.10163v4.pdf}, \texttt{2006.15202v1.pdf}.
+\fi
+
+\end{document}

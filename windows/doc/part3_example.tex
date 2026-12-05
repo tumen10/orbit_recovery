@@ -1,0 +1,154 @@
+
+\section{Базовый пример: $C_4$ на плоскости}\label{sec:base}
+
+\paragraph{Постановка.} Группа $C_4=\{R(0),R(\pi/2),R(\pi),R(3\pi/2)\}$ поворотов плоскости,
+$R(\beta)=\begin{psmallmatrix}\cos\beta&-\sin\beta\\ \sin\beta&\cos\beta\end{psmallmatrix}$; сигнал
+$\theta=(1;\,0{,}4)$, $\sg=0{,}5$, $n=2000$. Значения $\theta$ и $\sg$ те же, что в подписи к рис.~5 версии~5; число наблюдений $n$ там не указано. Орбита
+$[\theta]$ --- четыре точки $(1;0{,}4)$, $(-0{,}4;1)$, $(-1;-0{,}4)$, $(0{,}4;-1)$; её координаты
+$r=\|\theta\|=<<r_true>>$, $\phi=<<phi_true>>$.
+
+\paragraph{Протокол данных.} Датчик \code{numpy.random.default_rng(0)} (PCG64), numpy <<numpy>>.
+Сначала разыгрываются номера поворотов $h_i$:
+\code{rng.integers(0, 4, n)}; затем шум $\xi_i$: \code{rng.standard_normal((n, 2))}; и $Y_i=R(\pi h_i/2)\theta+\sg\xi_i$. Первые наблюдения:
+\begin{center}\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$i$ & $h_i$ & $Y_i$ & \\
+\midrule
+<<tab_obs>>
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Ширина и радиус.} По правилу A2 $s=<<s>>$ ($s/\sg=<<s_over>>$), тогда
+$\tau^2=\sg^2+s^2=<<tau2>>$ и $A=s^2/\tau^2=<<A>>$ (при $d=2$ показатель $d/2=1$). Начальный радиус
+$\hat r=<<r_hat>>$ при истинном $<<r_true>>$, шар поиска $R_{\max}=<<R_max>>$.
+
+\subsection{Средние окон}
+
+Центры --- все $2000$ наблюдений. Для первых восьми окон:
+\begin{center}\small
+\begin{tabular}{@{}c r r r r r r@{}}
+\toprule
+$j$ & \multicolumn{1}{c}{$b_j=Y_j$} & \multicolumn{1}{c}{$Z_j$} & \multicolumn{1}{c}{$\psi_j(\theta)$} &
+\multicolumn{1}{c}{ст.\ ошибка} & \multicolumn{1}{c}{$z_j$} & \multicolumn{1}{c}{$\psi_j(\hat x)$}\\
+\midrule
+<<tab_windows>>
+\bottomrule
+\end{tabular}
+\end{center}
+Здесь стандартная ошибка равна $\sqrt{V_{jj}/(n-1)}$, $V_{jj}=\psi(\theta;b_j,s/\sqrt2)-\psi_j(\theta)^2$:
+квадрат окна --- окно ширины $s/\sqrt2$. Величина $z_j=(Z_j-\psi_j(\theta))/\text{ст.\ ошибка}$. По всем
+$2000$ окнам $z_j$ имеют среднее <<z_mean>> и стандартное отклонение <<z_sd>>, а $|z_j|>2$ у
+<<z_frac>>\% окон. Разброс больше единицы не означает смещения. Соседние окна используют почти
+одни и те же наблюдения, их ошибки сильно коррелированы, и на одной выборке $z_j$ сдвигаются
+вместе. \chis\ По $40$ независимым выборкам среднее $z_j^2$ равно $<<m2>>$, как и должно быть.
+Полная таблица всех окон сохраняется в \code{results/base_example.json}.
+
+\subsection{Одно модельное среднее по шагам}
+
+Окно $j=1$, $b_1=<<b1>>$, кандидат $x=\theta$. Фиксируем элемент группы, берём точку $g_h\theta$,
+вычисляем $F(g_h\theta;b_1,s)=A\exp\{-\|g_h\theta-b_1\|^2/(2\tau^2)\}$ и усредняем:
+\begin{center}\small
+\begin{tabular}{@{}c c r r@{}}
+\toprule
+$h$ & $g_h\theta$ & $\|g_h\theta-b_1\|^2$ & $F(g_h\theta;b_1,s)$\\
+\midrule
+<<tab_terms>>
+\midrule
+\multicolumn{3}{r}{$\psi_1(\theta)=\frac14\sum_hF$} & <<psi1>>\\
+\bottomrule
+\end{tabular}
+\end{center}
+Основной вклад даёт точка орбиты, ближайшая к центру ($h=3$). Остальные точки дают вклад, потому
+что окно с шумом имеет эффективную ширину $\tau=<<tau>>$, сравнимую с расстоянием между точками
+орбиты.
+
+\subsection{Строка якобиана}
+
+В лучшем старте $x_0=<<x0>>$ градиент окна~1 по формуле~\eqref{eq:psiA} --- сумма векторов
+$g_h^\top b_1-x_0$ с весами $p_h=F(g_hx_0;b_1,s)/\sum_{h'}F(g_{h'}x_0;b_1,s)$, умноженная на
+$\psi_1(x_0)/\tau^2$:
+\begin{center}\small
+\begin{tabular}{@{}c c r@{}}
+\toprule
+$h$ & $g_h^\top b_1-x_0$ & $p_h$\\
+\midrule
+<<tab_jac>>
+\bottomrule
+\end{tabular}
+\end{center}
+$\psi_1(x_0)=<<psi_x0>>$, и $\nabla\psi_1(x_0)=<<jrow>>$. Центральные разности с шагом $10^{-6}$
+дают $<<jfd>>$.
+
+\subsection{Первый шаг метода Левенберга--Марквардта}
+
+Из того же старта (в исходном масштабе $Q$):
+\[
+  A=\begin{pmatrix}<<A11>>&<<A12>>\\ <<A12>>&<<A22>>\end{pmatrix},\quad
+  q=\begin{pmatrix}<<q1>>\\ <<q2>>\end{pmatrix},\quad D=\mathrm{diag}(<<D1>>;\ <<D2>>),\quad\lambda=10^{-3}.
+\]
+Решение $(A+\lambda D)\delta=-q$: $\delta=<<delta>>$. Предсказанное уменьшение
+$\Delta_{\rm pred}=<<pred>>$, фактическое $Q(x_0)-Q(x_0+\delta)=<<Q0>>-<<Q1>>$, отношение
+$\kappa=<<kappa>>$. Шаг принят, $\lambda\leftarrow\lambda\max\{1/3,1-(2\kappa-1)^3\}=\lambda/3$.
+
+\subsection{Все старты и история лучшего}
+
+\begin{center}\small
+\begin{tabular}{@{}c c c r c c@{}}
+\toprule
+$k$ & старт $x_0^{(k)}$ & конец & \multicolumn{1}{c}{$Q$} & шагов & статус\\
+\midrule
+<<tab_starts>>
+\bottomrule
+\end{tabular}
+\end{center}
+Все $10$ стартов приходят в одну и ту же орбиту: координаты концов совпадают до $<<spread_c>>$, $Q$ ---
+до относительной точности $<<spread_q>>$. Лучшим по $Q$ формально оказался старт~<<best>>; выбор между
+равными значениями определяется округлением и на ответ не влияет. Его история:
+\begin{center}\small
+\begin{tabular}{@{}c c r r r@{}}
+\toprule
+шаг & $x$ & \multicolumn{1}{c}{$Q(x)$} & \multicolumn{1}{c}{$\lambda$} & \multicolumn{1}{c}{$\|\delta\|$}\\
+\midrule
+<<tab_hist>>
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Результат}
+
+\emph{Первый шаг} ($W=I$, шаги A1--A7): $\hat x_1=<<x_hat1>>$, $(\hat r_1,\hat\phi_1)=(<<r_hat1>>;\ <<phi_hat1>>)$,
+$d_\cG([\hat x_1],[\theta])=<<dG1>>$; критерий в оценке $<<Q_hat1>>$ меньше, чем в истинной точке ($<<Q_theta1>>$),
+как и должно быть у минимума.
+
+\emph{Второй шаг} (A8, вес $1/\psi_j(\hat x_1)^2$): из $\hat x_1$ за $<<steps2>>$ шага LM получено
+$\hat x=<<x_hat>>$, $(\hat r,\hat\phi)=(<<r_hat_fit>>;\ <<phi_hat>>)$ при истинных $(<<r_true>>;\ <<phi_true>>)$,
+$d_\cG([\hat x],[\theta])=<<dG>>$. На одной выборке второй шаг не обязан быть ближе к $\theta$: он уменьшает
+\emph{разброс} оценки (раздел~\ref{sec:eff}), а не ошибку каждой выборки.
+
+\emph{Стандартные ошибки} (A9, формула~\eqref{eq:sehat}): $\mathrm{se}(\hat r)=<<se_r>>$,
+$\mathrm{se}(\hat\phi)=<<se_phi>>$; по асимптотике при известном $\theta$ (теорема~\ref{utv:an}) ---
+$<<se_r_th>>$ и $<<se_phi_th>>$. Приближённые $95\%$-интервалы $\hat r\pm1{,}96\,\mathrm{se}$:
+$r\in[<<ci_r>>]$, $\phi\in[<<ci_phi>>]$; истинные значения в них попадают.
+Время всей процедуры (оба шага) на одном ядре --- <<time>>~с. Рисунок~\ref{fig:base} показывает те же шаги.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_base_method.png}
+\caption{\chis\ Базовый пример, $C_4$ в $\R^2$, $\theta=(1;\,0{,}4)$, $\sg=0{,}5$, $n=2000$.
+(a)~Наблюдения, раскрашенные по скрытому повороту (в методе он неизвестен), точки орбиты и
+окно с центром в $Y_1$. (b)~Выборочные средние всех $2000$ окон против модельных $\psi_j(\theta)$;
+во вставке --- стандартизованные отклонения и плотность $N(0,1)$. (c)~Критерий первого шага $\log_{10}Q(x)$: четыре
+одинаковых минимума в точках орбиты; белые линии --- траектории LM из $10$ стартов в секторе
+$[0,\pi/2)$ (пунктир). (d)~Оценённая орбита после второго шага (крестики, наш метод) против истинной (ромбы); орбита хранится
+координатами $(\hat r,\hat\phi)$ с $\hat\phi$ в фундаментальной области.}
+\label{fig:base}
+\end{figure}
+
+\paragraph{Как устроены минимумы.} Траектории на рис.~\ref{fig:base}(c) идут вдоль кольца
+$\|x\|\approx\hat r$. Радиус определяется быстро: он входит в нулевую гармонику $I_0$. Угол
+доопределяется медленнее: он входит только через $I_4,I_8,\dots$ (раздел~\ref{sec:noise}).
+Поэтому критерий почти постоянен вдоль окружности, и минимумы --- вытянутые долины. При $\sg=0{,}5$
+угловая гармоника ещё велика, и все старты сходятся. Как это меняется с ростом шума --- в
+следующем разделе.

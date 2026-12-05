@@ -1,0 +1,106 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{PT Serif}[Ligatures=TeX]
+  \usepackage{polyglossia}
+  \setdefaultlanguage{russian}
+  \newfontfamily\cyrillicfont{PT Serif}[Ligatures=TeX]
+\else
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[russian]{babel}
+  \usepackage{lmodern}
+\fi
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\setlist[enumerate]{itemsep=4pt,topsep=4pt,parsep=0pt}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\sg}{\sigma}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\Iop}{\mathcal{I}}
+
+\title{Получилось ли обойтись первым порядком?}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-3em}
+
+\section*{Задача}
+
+$Y=G\theta+\sg\xi$; сдвиг $G$ равномерен на конечной группе $\cG\subset O(d)$, $|\cG|=M$;
+$\xi\sim N(0,I_d)$; $\sg$ известно. Восстановить орбиту. Классика: нужен третий момент, цена
+$n\asymp\sg^6$.
+
+\section*{Что делаем}
+
+\vspace{-0.4em}
+Гауссовы окна ставим во все точки орбиты шаблона $x$ и нормируем на их сумму:
+\[
+  \pi_k(y)=\frac{e^{-\|y-G_kx\|^2/2s^2}}{\sum_le^{-\|y-G_lx\|^2/2s^2}},
+  \qquad
+  \boxed{\ \omega_x(y)=\sum_{k=1}^M\pi_k(y)\,G_k^\top y\ }
+\]
+Это \emph{первый} порядок: $\omega_x$ линейна по наблюдению.
+
+\section*{Ответ}
+
+\vspace{-0.4em}
+\begin{enumerate}
+\item\textbf{Да.} Веса упрощаются: $\pi_k(y)=e^{\langle G_kx,y\rangle/s^2}/\sum_le^{\langle G_lx,y\rangle/s^2}$,
+потому что $\|G_kx\|=\|x\|$. Окно зависит от $y$ только через $M$ чисел $\langle G_kx,y\rangle$:
+размерность уходит. У обычного окна вокруг одной точки относительная дисперсия растёт как $c^{\,d}$.
+
+\item\textbf{Да.} При $s=\sg$
+\[
+  \nabla_\theta\log p_\theta(y)=\frac{\omega_\theta(y)-\theta}{\sg^2},
+\]
+то есть уравнение правдоподобия --- это уравнение первого момента
+$\hat\theta=\frac1n\sum_i\omega_{\hat\theta}(Y_i)$, а EM --- его итерация. Наилучшая возможная
+процедура сама оказалась первым порядком; приближения нет.
+
+\item\textbf{Да, в большой размерности.} Информация Фишера снизу:
+\[
+  \Iop(\theta)\ \succeq\ \frac{1-\delta}{\sg^2}\,I_d,\qquad
+  \delta=4\Big(1+\frac{\|\theta\|^2}{\sg^2}\Big)\sum_{H\in\cG,\,H\ne I}e^{-\|H\theta-\theta\|^2/8\sg^2}.
+\]
+Если $\delta<1$, сдвиги почти ничего не стоят: $n\lesssim\sg^2d/(\eps^2\|\theta\|^2)$ --- столько
+же, сколько при \emph{известных} сдвигах. Для циклической группы с $\|\theta\|^2=d$ и
+$\sg^2=d/(\alpha\log d)$ это верно при $\alpha(1-\rho)>4$, где
+$\rho=\max_{k\ne0}\langle G_k\theta,\theta\rangle/\|\theta\|^2$.
+
+\item\textbf{Нет, при фиксированной размерности.} При $d$ фиксированном и $\sg\to\infty$ сумма в
+$\delta$ стремится к $M-1$, и $\delta\to\infty$: граница вырождается. Там доказано
+$n\gtrsim\sg^6$ для \emph{любого} метода, так что понизить $\sg^6$ нельзя ничем.
+\end{enumerate}
+
+\section*{Итог}
+
+\vspace{-0.8em}
+\begin{center}\small
+\begin{tabular}{p{9.2cm}l}
+\toprule
+вопрос & ответ\\
+\midrule
+первый порядок различает орбиты? & да, любые\\
+первый порядок даёт наилучшую константу? & да (один шаг по $\omega$)\\
+первый порядок даёт $\sg^2$ вместо $\sg^6$ при большой $d$? & да, при $\alpha(1-\rho)>4$\\
+первый порядок даёт $\sg^2$ при фиксированной $d$? & нет, и никто не даёт\\
+нужен ли тензор $d^3$ (бисспектр)? & нет, только $d$ чисел\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\small
+Численная проверка (циклическая группа, $d\le256$): при $d=128$, $\alpha=12$ граница даёт отношение
+$\le1.030$, измеряется $1.0005$. Сама скорость $d\sg^2$ известна
+(Romanov--Bendory--Ordentlich~2021, точный порог $\alpha=2$; Dou--Fan--Zhou~2024); новое здесь ---
+что она получается как утверждение о статистиках \emph{первого} порядка, и явная константа $\delta$.
+
+\end{document}

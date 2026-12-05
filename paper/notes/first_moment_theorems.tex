@@ -1,0 +1,444 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Теорема}
+\newtheorem{proposition}[theorem]{Предложение}
+\newtheorem{corollary}[theorem]{Следствие}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Замечание}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZL}{\mathbb{Z}_L}
+\newcommand{\hth}{\hat\theta}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\sg}{\sigma}
+
+\title{Можно ли обойтись моментом первого порядка?\\[2mm]
+\large Четыре теоремы о том, где нельзя, и обзор того, где можно}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+Короткая записка к обсуждению. Вопрос: в задаче восстановления орбиты (MRA, крио-ЭМ)
+можно ли заменить моменты третьего порядка статистиками первого?
+Ответ: в общем случае нет, и препятствие не алгоритмическое, а линейно-алгебраическое ---
+первый момент есть образ сигнала под линейным оператором, и там, где этот оператор
+неинъективен, обратить его не может никакой оценщик. Ниже это выписано как четыре
+простые теоремы (§2--§4). В §5 перечислено, при каких дополнительных предположениях
+низкий порядок всё-таки достаточен, со ссылками на опубликованные результаты;
+там же отмечено, что ближайшая рабочая версия идеи --- не «первый вместо третьего»,
+а «первый вместе со вторым при неравномерном распределении поворотов», и это уже
+доказано. В §6 --- что в этом тексте доказано, что процитировано, а что лишь измерено
+численно, и вопросы к обсуждению.
+\end{abstract}
+
+\section{Постановка}
+
+Наблюдения
+\begin{equation}\label{eq:model}
+  Y_i \;=\; A\big(\pi(g_i)\,\theta\big)\;+\;\sg Z_i,\qquad i=1,\dots,n,
+\end{equation}
+где $\theta\in V=\RR^{d}$ --- неизвестный сигнал, $G$ --- компактная группа, $\pi$ ---
+её унитарное представление на $V$, $g_i\sim\rho$ независимы и \emph{не наблюдаются},
+$A:V\to W$ --- известный линейный оператор, $Z_i\sim\mathcal N(0,I)$.
+
+Два частных случая, о которых идёт речь:
+\begin{itemize}
+\item \textbf{MRA:} $G=\ZL$ действует циклическими сдвигами на $V=\RR^{L}$, $A=\mathrm{Id}$;
+\item \textbf{крио-ЭМ:} $G=SO(3)$ действует вращениями на трёхмерных плотностях,
+      $A=\Pi$ --- томографическая проекция (снимок), плюс, возможно, несколько конформаций.
+\end{itemize}
+
+Если $\rho$ --- мера Хаара, то $\theta$ и $\pi(h)\theta$ порождают одно и то же распределение
+наблюдений, поэтому восстановить можно лишь орбиту $\mathcal O(\theta)=\{\pi(g)\theta\}$.
+
+\paragraph{Что такое «момент порядка $m$».} Это среднее $\E[Y^{\otimes m}]$.
+Момент первого порядка --- просто $\E Y$, то есть предел выборочного среднего наблюдений.
+Вопрос записки: в каких случаях $\E Y$ определяет орбиту $\theta$.
+
+\begin{remark}[общая рамка]
+Известен общий результат: среднеквадратичная ошибка любого асимптотически несмещённого
+оценщика орбиты отделена от нуля, пока отношение $n/\sg^{2d}$ ограничено, где $d$~---
+наименьший порядок момента, определяющий орбиту, и MLE состоятелен, когда это отношение
+расходится~\cite{abbe2018}; для MRA при равномерных сдвигах $d=3$, откуда
+$n\asymp\sg^{6}$~\cite{perry2019}. Вопрос настоящей записки в этих терминах формулируется
+коротко: когда $d=1$.
+\end{remark}
+
+\section{Первый момент при равномерном распределении}
+
+\begin{theorem}[первый момент --- это проектор на инварианты]\label{thm:haar}
+Пусть $G$ компактна, $\pi$ унитарно, $g\sim\mathrm{Haar}(G)$. Тогда
+\begin{equation}
+  \E\big[\pi(g)\theta\big]\;=\;P\,\theta,
+\end{equation}
+где $P$ --- ортогональный проектор на подпространство инвариантов
+$V^{G}=\{v:\pi(h)v=v\ \forall h\}$. В частности, $\E Y=A\,P\,\theta$ зависит только
+от $P\theta$, и любые два сигнала с одинаковой инвариантной частью неразличимы
+по первому моменту.
+\end{theorem}
+
+\begin{proof}
+Положим $T=\int_G\pi(g)\,dg$. Для любого $h\in G$ инвариантность меры Хаара даёт
+$\pi(h)T=\int\pi(hg)dg=T$, значит образ $T$ лежит в $V^{G}$. Если $v\in V^{G}$, то
+$Tv=\int\pi(g)v\,dg=v$, значит $T$ тождественен на $V^{G}$; вместе это даёт $T^2=T$ и
+$\operatorname{Im}T=V^{G}$. Самосопряжённость: $\pi$ унитарно и мера Хаара инвариантна
+относительно $g\mapsto g^{-1}$, поэтому $T^{*}=\int\pi(g)^{*}dg=\int\pi(g^{-1})dg=T$.
+Идемпотентный самосопряжённый оператор --- ортогональный проектор.
+\end{proof}
+
+\begin{corollary}\label{cor:haar}
+\begin{enumerate}
+\item \textbf{MRA.} Для $\ZL$ инварианты --- это константы, $\dim V^{G}=1$. Первый момент
+даёт ровно одно число $\hth_0=\sum_x\theta(x)$, и ничего больше: в терминах Фурье
+$\E\hat Y_k=0$ при всех $k\neq0$ --- \emph{точно ноль}, а не малая величина.
+\item \textbf{Крио-ЭМ.} Для $SO(3)$, действующей на плотностях в $\RR^3$, инварианты ---
+радиальные функции. Первый момент даёт сферически усреднённую плотность (после проекции ---
+её проекцию): радиальный профиль молекулы и ничего о структуре.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}[как это выглядит в литературе]\label{rem:lit1}
+Общая форма теоремы~\ref{thm:haar} --- это стандартный оператор усреднения (Рейнольдса);
+в работах по MRA и крио-ЭМ цитируются её частные случаи. Для $\ZL$:
+«the first moment tensor reduces to the entrywise mean of the signal \dots which is an
+example of an invariant feature»~\cite[с.~5]{perry2019}. Для крио-ЭМ:
+«Supposing the distribution of rotations of the image plane to be uniform, then in the limit
+$n\to\infty$ the first moment is radially symmetric, that is, it is only a function of $r$
+but is independent of $\varphi$»~\cite[с.~3]{sharon2020}; там же отмечено, что тогда
+эмпирический первый момент «may be regarded as a 1-D vector». Полные цитаты ---
+в приложении~\ref{app:quotes}.
+\end{remark}
+
+\begin{remark}
+Это и есть точная причина, по которой «линейный признак» в лоб не работает при равномерных
+поворотах: не «плохо обусловлен», а тождественно равен нулю на всём, кроме инвариантов.
+Увеличение $n$ здесь не помогает: оценка не медленная, а несостоятельная.
+Численно (случайный сигнал, $L=16$, $\sg=4$, $n=2\cdot10^{6}$): измеренное
+$|\overline{\hat Y_k}|$ равно $0.0044$, $0.0193$, $0.0079$ при $k=1,2,3$ ---
+на уровне шумового пола $0.0113$, --- тогда как $|\hth_k|=1.68,\,2.85,\,3.07$.
+\end{remark}
+
+\section{Неравномерное распределение: когда первого момента хватает}
+
+Для $G=\ZL$ всё сводится к свёртке. Пусть $p$ --- распределение сдвигов. Тогда
+\begin{equation}\label{eq:conv}
+  \E Y=\sum_{g}p_g\,R_g\theta=(p*\theta),
+  \qquad\text{в Фурье}\qquad
+  \E\hat Y_k=\hat p_k\,\hth_k .
+\end{equation}
+То есть первый момент --- это \textbf{свёртка сигнала с распределением поз}, и вся задача
+для него --- это деконволюция.
+
+\begin{theorem}[известное неравномерное распределение]\label{thm:known}
+Пусть $G=\ZL$, $A=\mathrm{Id}$, распределение $p$ известно. Первый момент определяет $\theta$
+однозначно тогда и только тогда, когда $\hat p_k\neq0$ для всех $k$. В этом случае оценка
+$\widehat{\hth_k}=\overline{\hat Y_k}/\hat p_k$ несмещена, и для относительной точности $\eps$
+достаточно
+\begin{equation}\label{eq:n1}
+  n^{*}=\frac{\sg^{2}L+|\hth_k|^{2}\big(1-|\hat p_k|^{2}\big)}
+             {\eps^{2}\,|\hth_k|^{2}\,|\hat p_k|^{2}}
+  \;\xrightarrow[\ \sg\to\infty\ ]{}\;
+  \frac{\sg^{2}L}{\eps^{2}|\hth_k|^{2}|\hat p_k|^{2}}\;=\;O(\sg^{2}).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Из \eqref{eq:conv} отображение $\theta\mapsto\E Y$ диагонально в базисе Фурье с
+собственными значениями $\hat p_k$; оно инъективно тогда и только тогда, когда все
+$\hat p_k\neq0$. Дисперсия одного слагаемого:
+$\operatorname{Var}\hat Y_k=\E|\hat Y_k|^{2}-|\E\hat Y_k|^{2}
+=\big(|\hth_k|^{2}+\sg^{2}L\big)-|\hat p_k|^{2}|\hth_k|^{2}$,
+где $\E|\hat Z_k|^{2}=L$. Деля на $n$ и требуя
+$\sqrt{\operatorname{Var}/n}\big/|\hat p_k\hth_k|\le\eps$, получаем \eqref{eq:n1}.
+\end{proof}
+
+\begin{remark}
+Неравномерность ломает калибровочную симметрию: восстанавливается сам $\theta$, а не только
+его орбита. Аналог формулы~\eqref{eq:conv} для $SO(3)$ выписан в~\cite[уравнение~(19), с.~7]{bendory2026}:
+первый момент равен набору блоков $\hat\rho(H_\ell)^{*}X_\ell$, то есть коэффициент Фурье
+распределения умножает каждый неприводимый блок сигнала --- ровно то, что даёт лемма Шура. Второе слагаемое в числителе \eqref{eq:n1} --- «шум самих сдвигов»: даже при
+$\sg=0$ нужно $n\ge(1-|\hat p_k|^{2})/(\eps^{2}|\hat p_k|^{2})$ наблюдений.
+Численная проверка (фон Мизес $\kappa=1.5$, $|\hat p_3|=0.049$, $\eps=0.3$): предсказанные
+$n^{*}=3.1\cdot10^{4},\,1.3\cdot10^{5},\,5.0\cdot10^{5},\,2.0\cdot10^{6}$ при
+$\sg=2,4,8,16$ дают измеренную ошибку $0.318,\,0.317,\,0.315,\,0.314$; наклон $n^{*}$
+по $\sg$ равен $2.00$.
+\end{remark}
+
+\section{Два препятствия в общем случае}
+
+\subsection{Распределение неизвестно}
+
+\begin{theorem}[слепая деконволюция: неидентифицируемость]\label{thm:blind}
+Пусть $G=\ZL$, $A=\mathrm{Id}$, и распределение $p$ неизвестно. Тогда для любого
+вещественного $\theta$ и любого распределения $p'$ с $\hat p'_k\neq0$ существует
+вещественный сигнал $\theta'$ такой, что пары $(p,\theta)$ и $(p',\theta')$ дают
+\emph{в точности одинаковый} первый момент. Множество таких решений содержит
+$(L-1)$-параметрическое семейство, и оно не исчерпывается орбитой $\theta$.
+\end{theorem}
+
+\begin{proof}
+Положим $\hth'_k=(\hat p_k/\hat p'_k)\,\hth_k$. Тогда $\hat p'_k\hth'_k=\hat p_k\hth_k$
+для всех $k$, то есть первые моменты совпадают по \eqref{eq:conv}. Вещественность $\theta'$:
+распределения $p,p'$ вещественны, поэтому $\hat p_{-k}=\overline{\hat p_k}$ и
+$\hat p'_{-k}=\overline{\hat p'_k}$; значит $\hth'_{-k}=\overline{\hth'_k}$, что равносильно
+вещественности $\theta'$. Параметр $p'$ пробегает открытое подмножество симплекса
+размерности $L-1$. Наконец, если бы все такие $\theta'$ лежали в орбите $\theta$,
+то они имели бы ту же норму, что неверно уже для малых возмущений $p'$.
+\end{proof}
+
+\begin{remark}
+Счёт степеней свободы тот же: первый момент --- это $L$ вещественных чисел, а неизвестных
+$L+(L-1)=2L-1$. Численный пример: для $p$ = фон Мизес $\kappa=1.5$ и $p'$ = фон Мизес
+$\kappa=0.7$ со сдвигом, первые моменты совпадают с точностью $2.5\cdot10^{-14}$,
+а расстояние между орбитами $\min_s\|R_s\theta'-\theta\|/\|\theta\|=35.2$.
+\end{remark}
+
+\subsection{Оператор наблюдения теряет размерность}
+
+\begin{theorem}[ранговое препятствие]\label{thm:rank}
+Пусть $\pi$ унитарно и $\dim W<\dim V$ (оператор $A$ понижает размерность). Тогда при любом
+распределении $\rho$ --- равномерном или нет, известном или нет --- первый момент не определяет
+орбиту: существует $v\neq0$ такой, что все сигналы семейства $\{\theta+tv:t\in\RR\}$ имеют один
+и тот же первый момент, и лишь не более двух из них могут лежать в орбите $\theta$.
+\end{theorem}
+
+\begin{proof}
+Отображение $M:\theta\mapsto\E Y=A\,T_\rho\,\theta$ линейно, $T_\rho=\int\rho(g)\pi(g)dg$,
+и его ранг не превосходит $\dim W<\dim V$. Значит $\ker M\neq\{0\}$; возьмём $v\in\ker M$,
+$v\neq0$. Тогда $M(\theta+tv)=M\theta$ при всех $t$. Поскольку $\pi$ унитарно, орбита
+$\mathcal O(\theta)$ лежит на сфере радиуса $\|\theta\|$, а прямая пересекает сферу не более
+чем в двух точках; следовательно, все остальные члены семейства не лежат в орбите.
+\end{proof}
+
+\begin{corollary}
+В крио-ЭМ первого момента не хватает \emph{никогда}. Действительно, $\E Y$ --- это один
+двумерный снимок, то есть $O(L^{2})$ чисел, тогда как объём имеет $O(L^{3})$ степеней свободы;
+условие $\dim W<\dim V$ выполнено с огромным запасом.
+\end{corollary}
+
+\begin{remark}
+Численная иллюстрация в циклической модели с проекцией, склеивающей индексы $i$ и $-i$
+(модель projected MRA): отображение первого момента имеет размер $9\times16$ и ранг $9$,
+то есть ядро размерности $7$; добавление вектора из ядра не меняет первый момент
+(проверено до $5.6\cdot10^{-17}$).
+\end{remark}
+
+\section{Где низкий порядок всё-таки достаточен}
+
+Ниже --- результаты из литературы, не доказанные в этой записке.
+
+\paragraph{(а) Позы известны.} Если ориентации известны по построению (крио-электронная
+томография, калиброванный наклон), то $\rho$ известно и симметрии нет вовсе: восстановление
+линейно, $n\asymp\sg^{2}$. Это в точности теорема~\ref{thm:known}.
+
+\paragraph{(б) Позы неравномерны, распределение неизвестно: первый \emph{и} второй моменты.}
+Для метода моментов Кама снятие предположения равномерности делает задачу
+статистически \emph{легче}: первого и второго моментов порождающе достаточно для
+низкочастотного разложения молекулы~\cite{sharon2020}. Для $SO(3)$ недавно доказано
+большее: орбита сигнала и само распределение поворотов \textbf{совместно идентифицируемы
+по первым двум моментам}, сложность выборки растёт квадратично по дисперсии шума
+(то есть $\sg^{4}$) вместо кубической ($\sg^{6}$), и существует доказуемый эффективный
+алгоритм --- последовательность хорошо обусловленных линейных систем~\cite{bendory2026}.
+\emph{Это и есть ближайшая рабочая версия обсуждаемой идеи.}
+
+\paragraph{(в) Осторожно: равномерность «по умолчанию» смещает ответ.} Если распределение
+неравномерно, а оценивание ведётся в предположении равномерности, то без проекции ландшафт
+такого (неверно специфицированного) правдоподобия всё ещё ведёт к правильному сигналу,
+\emph{но при наличии проекции глобальные оптимумы смещены}, и величина смещения зависит
+от уровня шума~\cite{xu2025}.
+
+\paragraph{(г) Высокая размерность.} При $L\to\infty$ есть фазовый переход по параметру
+$\alpha=L/(\sg^{2}\log L)$: при $\alpha>2$ неизвестные сдвиги почти не влияют и число
+измерений стремится к $\sg^{2}/\eps$, то есть к сложности задачи вообще без сдвигов;
+при $\alpha\le2$ задача существенно тяжелее~\cite{romanov2021}. Практический критерий,
+таким образом, --- не $\sg$ сам по себе, а $L/(\sg^{2}\log L)$.
+
+\paragraph{(д) Разреженность.} Для разреженных сигналов достаточно второго момента:
+$n=\omega(\sg^{4})$; для крио-ЭМ это достигается, если не более трети коэффициентов
+ненулевые~\cite{bendoryedidin2022,ghosh2021}.
+
+\paragraph{(е) Сверху задача закрыта третьим порядком.} Инварианты степени не выше трёх
+разделяют типичные орбиты в регулярном представлении любой конечной группы~\cite{edidin2025};
+для band-limited функций на компактных группах Ли третий момент определяет
+орбиту~\cite{edidin2023}. Так что речь всегда идёт о выборе между 2 и 3, а не о чём-то большем.
+
+\subsection*{Эвристический критерий перехода}
+
+\begin{proposition}[не доказано; следствие двух проверенных формул]
+Сравнивая \eqref{eq:n1} с оценкой для кубического маршрута
+$n_3=(\sg\sqrt L)^{6}/(\eps^{2}c_w^{2}|M_w|^{2})$, где $M_w=\overline{\hth_k}\hth_a\hth_b$ ---
+соответствующая ячейка бисспектра, получаем, что линейный маршрут выгоднее при
+\begin{equation}
+  |\hat p_k| \;>\; c_w\,\rho_a\,\rho_b,
+  \qquad \rho_a=\frac{|\hth_a|}{\sg\sqrt L}.
+\end{equation}
+Порог падает как $\sg^{-2}$: чем выше шум, тем меньшего отклонения от равномерности
+достаточно. Для тестового сигнала и $\kappa=1.5$ переход приходится на $\sg\approx2$.
+\end{proposition}
+
+\section{Что здесь доказано, а что нет}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Утверждение & Статус\\
+\midrule
+Теоремы~\ref{thm:haar}--\ref{thm:rank} & доказаны здесь, доказательства элементарны\\
+Числа в замечаниях & измерены численно ($L=16$, Монте-Карло)\\
+Пункты (а)--(е) в §5 & процитированы, здесь не доказаны\\
+Критерий перехода & эвристика: следствие двух проверенных формул\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Вопросы к обсуждению.}
+\begin{enumerate}
+\item Правильно ли, что интересная постановка --- не «первый момент вместо третьего»,
+      а «первый плюс второй при неравномерном распределении», то есть $\sg^{4}$ вместо
+      $\sg^{6}$, как в~\cite{bendory2026}?
+\item Если да, то что осталось открытым после этой работы: количественная зависимость
+      константы от степени неравномерности? обусловленность при почти равномерном
+      распределении, где $\hat\rho(\lambda)$ вырождается?
+\item Имеет ли смысл доводить эвристический критерий перехода до утверждения ---
+      с заменой $\hat p_k$ на коэффициенты разложения распределения ориентаций по матричным
+      элементам Вигнера, а $\rho_a$ --- на полосовое отношение сигнал/шум после проекции и CTF?
+\item Насколько в реальных данных распределение ориентаций далеко от равномерного
+      (preferred orientation) --- достаточно ли этого, чтобы работать во втором режиме?
+\end{enumerate}
+
+% Рисунок к §2--§4 (три панели: что видит первый момент; n* при известном p; счёт
+% степеней свободы) лежит отдельным файлом first_moment_feasibility.png:
+% \includegraphics[width=\textwidth]{first_moment_feasibility.png}
+
+\appendix
+\section{Точные ссылки и цитаты}\label{app:quotes}
+
+Цитаты приводятся в оригинале, с указанием arXiv-номера и страницы в версии,
+выложенной на arXiv. Рядом --- какое утверждение записки они подтверждают.
+
+\subsection*{A.1 Равномерное распределение (теорема~\ref{thm:haar}, следствие~\ref{cor:haar})}
+
+\begin{enumerate}
+\item \textbf{Perry, Weed, Bandeira, Rigollet, Singer}, arXiv:1707.00943, с.~5:\\
+«the first moment tensor reduces to the entrywise mean of the signal \dots which is an
+example of an invariant feature».\\
+\emph{Это следствие~\ref{cor:haar}(1) для $\ZL$: первый момент даёт одно число.}
+
+\item Там же, с.~9: «the second moment tensor does not carry enough information about
+$\theta$ in general»; там же доказана нижняя граница вида $n\ge C\sg^{6}\eps^{-2}$.\\
+\emph{Подтверждает, что при равномерных сдвигах нужен третий порядок.}
+
+\item \textbf{Sharon, Kileel, Khoo, Landa, Singer}, arXiv:1907.05377, с.~3:\\
+«Supposing the distribution of rotations of the image plane to be uniform, then in the limit
+$n\to\infty$ the first moment is radially symmetric, that is, it is only a function of $r$
+but is independent of $\varphi$»; далее: эмпирический первый момент «may be regarded as
+a 1-D vector».\\
+\emph{Это следствие~\ref{cor:haar}(2) для крио-ЭМ, вместе со счётом размерности
+из теоремы~\ref{thm:rank}.}
+
+\item Там же, с.~1 (аннотация): «uniformity entails the computation of higher-order
+correlations, as in this case first and second moments fail to determine the 3-D structure».\\
+\emph{Явная формулировка того, что именно равномерность вынуждает идти до третьего порядка.}
+\end{enumerate}
+
+\subsection*{A.2 Общая рамка «порядок момента $d$ $\Leftrightarrow$ $n\asymp\sg^{2d}$»}
+
+\begin{enumerate}\setcounter{enumi}{4}
+\item \textbf{Abbe, Pereira, Singer}, arXiv:1801.04366, с.~2, формула (II.3) и далее:
+моменты определяются как $M^{n}_{x,\theta}:=\E\big[(PGx)^{\otimes n}\big]$, а $\bar d$ ---
+«the moment order cutoff, defined as the smallest such that the moment tensors up to
+order $\bar d$ define $x$ unequivocally»; MSE отделена от нуля, пока $N/\sg^{2\bar d}$
+ограничено.\\
+\emph{В этих терминах вопрос записки: когда $\bar d=1$.}
+
+\item \textbf{Bandeira, Blum-Smith, Kileel, Niles-Weed, Perry, Wein}~\cite{bandeira2017},
+arXiv:1712.10163, с.~2, предложение~1.1: «If $\theta,\theta'\in V$ lie in different orbits of $G$, then
+$g\cdot\theta+\xi$ and $g\cdot\theta'+\xi$ have different distributions».\\
+\emph{Орбита всегда идентифицируема в принципе; вопрос только в том, каким порядком
+моментов и за сколько наблюдений. Там же (с.~1): восстановление в крио-ЭМ строится
+на «invariant features of degree at most 3».}
+\end{enumerate}
+
+\subsection*{A.3 Неравномерное распределение (теорема~\ref{thm:known})}
+
+\begin{enumerate}\setcounter{enumi}{6}
+\item \textbf{Bendory, Edidin, Katz, Kreymer, Sharon}, arXiv:2602.20590, с.~7,
+уравнения (19)--(20): первый момент равен
+$M_1(\rho,x)=\big(\hat\rho(H_0)^{*}X_0,\dots,\hat\rho(H_L)^{*}X_L\big)$, и
+«because $\rho$ is a probability distribution, $\int_G\rho(g)\,dg=1$, so $X_0$ is always
+known from the first moment».\\
+\emph{Это в точности теорема~\ref{thm:known} для $SO(3)$: коэффициент Фурье распределения
+умножает каждый неприводимый блок; инвариантный блок $X_0$ доступен всегда, остальные ---
+только если $\hat\rho(H_\ell)$ обратимы.}
+
+\item Там же, с.~1 (аннотация): «We show that the signal orbit and the rotation distribution
+are jointly identifiable from the first and second moments»; с.~3: «identifiable from the
+second moment, which implies a sample complexity scaling as $\sg^{4}$».\\
+\emph{Ближайшая к обсуждаемой идее рабочая постановка: $\sg^{4}$ вместо $\sg^{6}$.}
+
+\item \textbf{Sharon и др.}, arXiv:1907.05377, с.~6, формула (7): моменты определяются как
+$m_1=\E_{R\sim\rho}\big[\widehat{P(R^{T}\!\cdot\varphi)}\big]$ и аналогично $m_2$; с.~1:
+«we show that this case is statistically easier than the uniform case, as now first and
+second moments generically suffice to determine low-resolution expansions of the molecule».\\
+\emph{Неравномерность --- не помеха, а ресурс.}
+\end{enumerate}
+
+\subsection*{A.4 Чего я в литературе не нашёл}
+
+Для теоремы~\ref{thm:blind} (неизвестное распределение: слепая деконволюция) и
+теоремы~\ref{thm:rank} (ранговое препятствие при проекции) прямых цитат в перечисленных
+работах я не нашёл: авторы, как правило, сразу переходят ко второму моменту, не выписывая
+отдельно, почему первого недостаточно. Обе теоремы доказываются здесь элементарно;
+ближайшее по смыслу высказывание --- замечание в~\cite[с.~3]{sharon2020} о том, что при
+равномерном распределении первый момент сводится к одномерному вектору.
+
+Численные значения в замечаниях получены в этой работе (Монте-Карло, $L=16$)
+и в литературе не цитируются.
+
+\begin{thebibliography}{9}
+\bibitem{sharon2020} N.~Sharon, J.~Kileel, Y.~Khoo, B.~Landa, A.~Singer.
+  \emph{Method of moments for 3-D single particle ab initio modeling with non-uniform
+  distribution of viewing angles.} arXiv:1907.05377.
+\bibitem{bendory2026} T.~Bendory, D.~Edidin, J.~Katz, S.~Kreymer, N.~Sharon.
+  \emph{Provable orbit recovery over $SO(3)$ from the non-uniform second moment.}
+  arXiv:2602.20590.
+\bibitem{xu2025} S.~Xu, A.~Y.~Zhang, A.~Singer.
+  \emph{Misspecified maximum likelihood estimation for non-uniform group orbit recovery.}
+  arXiv:2509.22945.
+\bibitem{romanov2021} E.~Romanov, T.~Bendory, O.~Ordentlich.
+  \emph{Multi-reference alignment in high dimensions: sample complexity and phase transition.}
+  arXiv:2007.11482.
+\bibitem{bendoryedidin2022} T.~Bendory, D.~Edidin.
+  \emph{The sample complexity of sparse multi-reference alignment and single-particle
+  cryo-electron microscopy.} arXiv:2210.15727.
+\bibitem{ghosh2021} S.~Ghosh, P.~Rigollet.
+  \emph{Sparse multi-reference alignment: phase retrieval, uniform uncertainty principles
+  and the beltway problem.} arXiv:2106.12996.
+\bibitem{edidin2025} D.~Edidin, J.~Katz.
+  \emph{Orbit recovery from invariants of low degree in representations of finite groups.}
+  arXiv:2503.00009.
+\bibitem{edidin2023} D.~Edidin, M.~Satriano.
+  \emph{Orbit recovery for band-limited functions.} arXiv:2306.00155.
+\bibitem{bandeira2017} A.~S.~Bandeira, B.~Blum-Smith, J.~Kileel, J.~Niles-Weed, A.~Perry,
+  A.~S.~Wein. \emph{Estimation under group actions: recovering orbits from invariants.}
+  arXiv:1712.10163.
+\bibitem{perry2019} A.~Perry, J.~Weed, A.~S.~Bandeira, P.~Rigollet, A.~Singer.
+  \emph{The sample complexity of multi-reference alignment.} arXiv:1707.00943.
+\bibitem{abbe2018} E.~Abbe, J.~M.~Pereira, A.~Singer.
+  \emph{Estimation in the group action channel.} arXiv:1801.04366.
+\end{thebibliography}
+
+\end{document}

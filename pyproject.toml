@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbitrec"
+version = "0.2.0"
+description = "Восстановление орбит методом локализованных моментов"
+license = {file = "LICENSE"}
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+experiments = [
+    "matplotlib>=3.7",
+    "mpmath>=1.3",
+    "pypdfium2",   # only for rendering cited source pages (paper/ appendix)
+    "Pillow",
+]
+
+[dependency-groups]
+test = ["pytest>=8"]
+dev = [{ include-group = "test" }, "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["experiments", "paper", "windows"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+# fisher.py and highdim.py are the research code of the papers moved into the package unchanged
+# (dense one-line style, single-letter names from the maths); tests/legacy_reference.py is verbatim by design.
+[tool.ruff.lint.per-file-ignores]
+"src/orbitrec/fisher.py" = ["E701", "E702", "E731", "E741", "E501", "F841"]
+"src/orbitrec/highdim.py" = ["E701", "E702", "E731", "E741", "E501"]
+"tests/legacy_reference.py" = ["E701", "E702", "E731", "E741", "E501", "F841"]
+# orbit_windows: research code of implementation.pdf moved in unchanged (re-exports in __init__, maths names);
+# kept as is so that every number of the document is reproduced exactly.
+"src/orbit_windows/*" = ["F401", "E741", "I001", "E501", "E731", "E702"]

@@ -1,0 +1,999 @@
+% ============================================================================
+% Метод локализованных моментов для восстановления орбиты.
+% Конструкция центров вокруг точек орбиты, идентифицируемость, эффективность,
+% цена при большом шуме, неравномерное распределение сдвигов.
+%
+% Как собрать в Overleaf
+%   1. Нужна папка src/ с изображениями страниц материалов (их вставляет приложение;
+%      ссылки «с. N» в тексте ведут туда) и, по желанию, рисунок fig_scheme.png.
+%      Сами материалы лежат в папке materials/, программы --- в папке code/.
+%   2. Компилятор: pdfLaTeX или XeLaTeX --- годятся оба.
+%   3. Чтобы не вставлять страницы материалов, замените \sourcestrue на \sourcesfalse.
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+\newif\ifsources \sourcestrue   % \sourcesfalse --- без приложения со страницами материалов
+\newcommand{\avtor}{}           % впишите своё имя
+
+\usepackage{iftex}
+\usepackage{etoolbox}
+\usepackage{needspace}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[english,russian]{babel}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{PT Serif}{\def\mainfnt{PT Serif}\def\sansfnt{PT Sans}}{%
+    \IfFontExistsTF{CMU Serif}{\def\mainfnt{CMU Serif}\def\sansfnt{CMU Sans Serif}}{%
+      \IfFontExistsTF{DejaVu Serif}{\def\mainfnt{DejaVu Serif}\def\sansfnt{DejaVu Sans}}{\let\mainfnt\relax}}}
+  \ifx\mainfnt\relax\else
+    \expandafter\setmainfont\expandafter{\mainfnt}[Ligatures=TeX]
+    \expandafter\setsansfont\expandafter{\sansfnt}[Ligatures=TeX]
+    \expandafter\newfontfamily\expandafter\cyrillicfont\expandafter{\mainfnt}[Ligatures=TeX]
+    \expandafter\newfontfamily\expandafter\cyrillicfontsf\expandafter{\sansfnt}[Ligatures=TeX]
+  \fi
+  \IfFontExistsTF{PT Mono}{\setmonofont{PT Mono}\newfontfamily\cyrillicfonttt{PT Mono}}{%
+    \IfFontExistsTF{CMU Typewriter Text}{\setmonofont{CMU Typewriter Text}%
+      \newfontfamily\cyrillicfonttt{CMU Typewriter Text}}{}}
+  \usepackage{polyglossia}
+  \setdefaultlanguage{russian}
+  \setotherlanguage{english}
+\fi
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,
+  pdftitle={Orbit recovery: first-order test functions}}
+\setlength{\emergencystretch}{2.5em}
+\setlength{\parskip}{3pt}
+\numberwithin{equation}{section}
+\setlist{leftmargin=*,itemsep=2pt,topsep=3pt}
+
+% ------------------------------------------------------------------ обозначения
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Zd}{\mathbb{Z}_d}
+\newcommand{\sg}{\sigma}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\Pbar}{\bar P}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\sd}{\operatorname{sd}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\nk}{n^*_{\rm known}}
+\newcommand{\ncr}{n^*_{\rm CR}}
+\newcommand{\Id}{I_d}
+
+% ------------------------------------------------------------------ метки статуса
+\definecolor{cDok}{HTML}{1B6E5A}
+\definecolor{cPv}{HTML}{3C7A3C}
+\definecolor{cChis}{HTML}{1F6FB4}
+\definecolor{cGip}{HTML}{B35806}
+\definecolor{cIzv}{HTML}{555555}
+\newcommand{\tagbox}[2]{\textsf{\small\color{#1}[#2]}}
+\newcommand{\dok}{\tagbox{cDok}{доказано}}
+\newcommand{\dokpv}{\tagbox{cPv}{доказано в подробной версии}}
+\newcommand{\dokesk}{\tagbox{cDok}{доказано, часть шагов эскизно}}
+\newcommand{\chis}{\tagbox{cChis}{посчитано}}
+\newcommand{\gip}{\tagbox{cGip}{гипотеза}}
+\newcommand{\izv}{\tagbox{cIzv}{известно}}
+
+% ------------------------------------------------------------------ рамки
+\tcbset{breakable,enhanced,boxrule=0.5pt,arc=1pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
+  fonttitle=\sffamily\bfseries\small,before skip=8pt,after skip=8pt}
+\newtcolorbox{glavnoe}[1]{colback=green!3,colframe=cDok!80!black,colbacktitle=cDok!12!white,coltitle=black,title={#1}}
+\newtcolorbox{prosto}{colback=black!3,colframe=black!40,title={Простыми словами}}
+\newtcolorbox{podschet}[1]{colback=orange!4,colframe=orange!65!black,title={Подсчёт вручную: #1}}
+\newtcolorbox{proverka}[1]{colback=blue!3,colframe=blue!45!black,title={Проверка: #1}}
+
+% ------------------------------------------------------------------ оглавление: меньше отступ перед разделами
+\makeatletter
+\patchcmd{\l@section}{\addvspace{1.0em \@plus\p@}}{\addvspace{0.45em \@plus\p@}}{}{}
+\makeatother
+
+% ------------------------------------------------------------------ теоремы
+\theoremstyle{plain}
+\newtheorem{theorem}{Теорема}[section]
+\newtheorem{lemma}[theorem]{Лемма}
+\newtheorem{utv}[theorem]{Утверждение}
+\newtheorem{corollary}[theorem]{Следствие}
+\newtheorem{conjecture}[theorem]{Гипотеза}
+\newtheorem*{assumption}{Предположение 1}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Определение}
+\newtheorem{example}[theorem]{Пример}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Замечание}
+
+% ------------------------------------------------------------------ страницы материалов
+% \srcref{метка}{текст}: ссылка на страницу материала в приложении (если \sourcestrue)
+\newcommand{\srcref}[2]{\ifsources\hyperlink{src#1}{#2}\else #2\fi}
+% \srcpage{метка}{файл-изображение}{подпись}: страница материала с обведённым местом
+\newcommand{\srcpage}[3]{\clearpage\noindent\hypertarget{src#1}{}{\small\sffamily #3}\par\smallskip
+  \begin{center}\IfFileExists{#2}{\includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{#2}}%
+  {\missingfig{#2}}\end{center}}
+\newcommand{\missingfig}[1]{\fbox{\parbox{0.9\textwidth}{\centering\strut Загрузите в проект файл \texttt{#1}\strut}}}
+\newcommand{\fig}[2]{\IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\missingfig{#1}}}
+
+\title{Метод локализованных моментов для восстановления орбиты:\\[4pt]
+\large области вокруг точек орбиты, идентифицируемость и эффективность}
+\author{\avtor}
+\date{К теме 1.12 «Orbit recovery»\\[2pt]\today}
+
+\begin{document}
+\maketitle
+
+\begin{glavnoe}{Коротко}
+Профессор предложил строить восстановление орбиты на \emph{локализованных моментах}: вокруг каждой точки
+орбиты ставится область, по областям считаются средние тест-функций, и по ним восстанавливается орбита.
+Ниже эта схема разобрана формулами. Главное:
+\begin{enumerate}[nosep]
+\item При равномерном распределении сдвигов среднее окна \emph{инвариантно по центру}:
+$\psi_\theta(Gx)=\psi_\theta(x)$ (лемма~\ref{lem:shift}). Поэтому области, поставленные точно в точки орбиты,
+дают одно и то же число $M$ раз, а вся схема сводится к областям вокруг \emph{одного} представителя со
+смещениями из орбиты смещения (следствия~\ref{cor:degen},~\ref{cor:local}).
+\item Со смещением $\delta u$ схема работает: $M$ областей, по одной вокруг каждой точки орбиты, дают
+локальную идентифицируемость, если орбита смещения $\{Gu\}$ порождает $\R^d$; для циклических сдвигов это
+условие $\hat u_\ell\ne0$ при всех $\ell$ (теорема~\ref{thm:local}, следствие~\ref{cor:circ}).
+\item Глобально: $M+1$ центр на прямой определяет мультимножество проекций орбиты на её направление
+(теорема~\ref{thm:newton}), а при \emph{неизвестном} распределении сдвигов $2M$ центров на прямой определяют
+и проекции, и сами веса --- методом Прони (теорема~\ref{thm:prony}).
+\item Эффективность. Сырые значения окон никогда не дают точного равенства с границей Крамера--Рао при
+конечном числе областей, но дают его в пределе (теоремы~\ref{thm:info},~\ref{thm:dense}). Равенство
+достигается \emph{точно} и уже при $M$ областях, если значения окон \emph{нормировать} на их сумму по орбите:
+тогда они совпадают с функцией вклада (теорема~\ref{thm:exact}). Это и есть главный ответ про выбор областей.
+\item Цена при большом шуме. Центр, не зависящий от $\sg$, плох: $n^*\asymp\sg^{\,d+4k}$ вместо $\sg^{2k}$
+(утверждения~\ref{utv:price},~\ref{utv:fixed}). При большом шуме центр и ширину надо брать порядка $\sg$.
+\end{enumerate}
+Каждый чужой факт сопровождается ссылкой на страницу статьи в приложении; нужное место обведено красной рамкой.
+\end{glavnoe}
+
+\tableofcontents
+
+\section{Постановка и обозначения}\label{sec:setup}
+
+\begin{definition}[модель темы 1.12, \srcref{T17}{с.~17} \cite{topics}]\label{def:model}
+Пусть $\cG=\{G_1,\dots,G_M\}\subset O(d)$ --- конечная группа, $G_1=\Id$, и пусть $p=(p_1,\dots,p_M)$ ---
+распределение на $\cG$, $p_m>0$, $\sum_mp_m=1$. Наблюдения
+\begin{equation}\label{eq:model}
+  Y_i=G_{(i)}\theta^*+\sg\xi_i,\qquad i=1,\dots,n,
+\end{equation}
+где $G_{(1)},\dots,G_{(n)}$ независимы с распределением $p$, $\xi_i\sim N(0,\Id)$ независимы между собой и от
+$G_{(i)}$, уровень шума $\sg>0$ известен, преобразования не наблюдаются. Восстановить можно только орбиту
+$[\theta^*]=\{G\theta^*\colon G\in\cG\}$; расстояние между орбитами
+$d_\cG([\theta],[\theta'])=\min_{G\in\cG}\|\theta-G\theta'\|$. По умолчанию $p$ равномерно, $p_m=1/M$;
+общий случай разбирается в разделе~\ref{sec:nonuni}.
+\end{definition}
+
+Плотность наблюдения --- гауссова смесь с центрами в точках орбиты:
+\begin{equation}\label{eq:mixture}
+  p_{\theta,p}(y)=\sum_{m=1}^Mp_m\,\gamma_\sg(y-G_m\theta),\qquad
+  \gamma_\sg(z)=(2\pi\sg^2)^{-d/2}e^{-\|z\|^2/2\sg^2}.
+\end{equation}
+
+\begin{definition}[локализованные тест-функции, \srcref{G4}{с.~4} \cite{gmm}]\label{def:windows}
+Для ядра $K(u)=e^{-\|u\|^2/2}$, центра $x\in\R^d$ и ширины $s>0$
+\[
+  \varphi_x(y)=K\Big(\frac{y-x}{s}\Big)\quad\text{(скалярное окно)},\qquad
+  \omega_x(y)=(y-x)\,K\Big(\frac{y-x}{s}\Big)\quad\text{(векторное окно)} .
+\]
+Их выборочные средние --- статистики $C_j$ и $Z_j$ формулы~(1.7) рукописи~\cite{gmm}, \srcref{G5}{с.~5}:
+$C_j=n^{-1}\sum_i\varphi_{x_j}(Y_i)$, $Z_j=n^{-1}\sum_i\omega_{x_j}(Y_i)$.
+Всюду ниже $\tau^2=\sg^2+s^2$ и $\nu=(1+\sg^2/s^2)^{d/2}$, $\nu_1=(\tau^2/s^2)\,\nu$ --- обозначения~(2.1)
+рукописи, \srcref{G7}{с.~7}.
+\end{definition}
+
+\begin{lemma}[\dok; средние окон]\label{lem:means}
+Для модели~\eqref{eq:model} при любых $x$, $s>0$, $\sg>0$
+\begin{align}
+  \psi_{\theta,p}(x)&\overset{\rm def}{=}\E_\theta\varphi_x(Y)
+   =\nu^{-1}\sum_{m=1}^Mp_m\exp\Big\{-\frac{\|G_m\theta-x\|^2}{2\tau^2}\Big\},\label{eq:psi}\\
+  \Psi_{\theta,p}(x)&\overset{\rm def}{=}\E_\theta\omega_x(Y)
+   =\nu_1^{-1}\sum_{m=1}^Mp_m\exp\Big\{-\frac{\|G_m\theta-x\|^2}{2\tau^2}\Big\}\,(G_m\theta-x),\label{eq:Psi}
+\end{align}
+и $\Psi_{\theta,p}(x)=s^2\nabla_x\psi_{\theta,p}(x)$.
+\end{lemma}
+
+\begin{proof}
+При условии $G_{(i)}=G_m$ наблюдение имеет распределение $N(G_m\theta,\sg^2\Id)$, поэтому
+$\E[\varphi_x(Y)\mid G_{(i)}=G_m]=\psi(x,s;G_m\theta,\sg)$ --- это в точности формула~(1.3)
+леммы~1.1 из~\cite{gmm}, \srcref{G4}{с.~4}; усреднение по $m$ с весами $p_m$ даёт~\eqref{eq:psi}.
+Так же из формулы~(1.4) получается~\eqref{eq:Psi}. (Для равновесных смесей это формула~(1.6)
+рукописи, \srcref{G5}{с.~5}.) Последнее равенство --- прямое дифференцирование~\eqref{eq:psi} по $x$:
+$\nabla_x\exp\{-\|G_m\theta-x\|^2/2\tau^2\}=\tau^{-2}(G_m\theta-x)\exp\{\cdot\}$, а $s^2/\tau^2=\nu/\nu_1$.
+\end{proof}
+
+\begin{lemma}[\dok; форма преобразования Лапласа]\label{lem:laplace}
+\begin{equation}\label{eq:laplace}
+  \psi_{\theta,p}(x)=\underbrace{\nu^{-1}\exp\Big\{-\frac{\|\theta\|^2+\|x\|^2}{2\tau^2}\Big\}}_{=:A(x)}
+  \cdot\sum_{m=1}^Mp_m\,e^{\ip{G_m\theta}{x}/\tau^2}.
+\end{equation}
+Множитель $A(x)$ известен: $\|\theta\|^2=\E\|Y\|^2-d\sg^2$.
+\end{lemma}
+
+\begin{proof}
+$\|G_m\theta-x\|^2=\|G_m\theta\|^2+\|x\|^2-2\ip{G_m\theta}{x}$, и $\|G_m\theta\|=\|\theta\|$, так как
+$G_m$ ортогонально. Подстановка в~\eqref{eq:psi} даёт~\eqref{eq:laplace}. Для $A$:
+$\E\|Y\|^2=\sum_mp_m\|G_m\theta\|^2+d\sg^2=\|\theta\|^2+d\sg^2$.
+\end{proof}
+
+\begin{prosto}
+Формула~\eqref{eq:laplace} --- единственное, что нужно запомнить. Она говорит: значения окон, делённые на
+известный множитель, --- это значения преобразования Лапласа меры $\sum_mp_m\delta_{G_m\theta}$,
+сосредоточенной на орбите. Вопрос «что можно узнать по областям» превращается в вопрос «что можно узнать о
+мере на орбите по значениям её преобразования Лапласа в выбранных точках». Всё остальное --- следствия.
+\end{prosto}
+
+\section{Аппарат GMoM в переводе на орбиты}\label{sec:gmom}
+
+Рукопись о гауссовых смесях~\cite{gmm} даёт готовую конструкцию: по семейству тест-функций
+$(\omega_j)_{j\le J}$ строятся наблюдаемые $Z_j=n^{-1}\sum_i\omega_j(X_i)$, и параметр подбирается так, чтобы
+популяционные средние совпали с выборочными (раздел~1.2, \srcref{G3}{с.~3}). Задача восстановления орбиты --- её
+частный случай. Соответствие дословное, но с одним важным отличием.
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.1cm}>{\raggedright\arraybackslash}p{5.0cm}}
+\toprule
+рукопись о смесях & восстановление орбиты & замечание\\
+\midrule
+число компонент $K$ & $M=|\cG|$ & известно\\
+центры $m_k$ & $G_m\theta$ & \textbf{не свободны}: все заданы одним $\theta$\\
+веса $\mu_k$ & $p_m$ (по умолчанию $1/M$) & при равномерных сдвигах известны\\
+дисперсии $\sg_k^2$ & общая известная $\sg^2$ & однородный случай, раздел~2.1, \srcref{G7}{с.~7}\\
+параметр $\upsilon$, размерность $K(d+2)$ & $\theta\in\R^d$ или $(\theta,p)$ & задача гораздо более стеснена\\
+статистики $C_j$, $Z_j$ (1.7) & те же & \srcref{G5}{с.~5}\\
+целевые функции $\mathcal L_0$, $\mathcal L_1$ & те же & \srcref{G6}{с.~6}\\
+перестановка компонент & групповое действие & \textbf{неустранима}\\
+штраф $\mathrm{pen}(m)$ & $\mathrm{pen}(\theta)$ темы 1.12 & см.\ утверждение~\ref{utv:pen}\\
+$\nu=(1+\sg^2/s^2)^{d/2}$ & то же & размерность входит только сюда\\
+веса $w_{j,k}$ (2.3) & $w_m(x)=e^{-\|G_m\theta-x\|^2/2\tau^2}$ & ядро всех формул\\
+центры $x_j$ свободны & $x_{m,r}=G_m\theta_0+\delta u_r$ & конструкция раздела~\ref{sec:centers}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{utv}[\dok; штраф темы --- это штраф рукописи]\label{utv:pen}
+Штраф темы 1.12, \srcref{T18}{с.~18} \cite{topics}, совпадает со штрафом по средним из~\cite{gmm},
+\srcref{G6}{с.~6}, после подстановки $m_k=G_k\theta$, $m_{0,k}=G_k\theta_0$, и равен
+\[
+  \mathrm{pen}(\theta)=\sum_{m=1}^M\|G_m\theta-G_m\theta_0\|^2=M\,\|\theta-\theta_0\|^2 .
+\]
+\end{utv}
+
+\begin{proof}
+$\|G_m\theta-G_m\theta_0\|=\|G_m(\theta-\theta_0)\|=\|\theta-\theta_0\|$, так как $G_m$ ортогонально;
+слагаемых $M$ штук.
+\end{proof}
+
+\begin{remark}\label{rem:noasympt}
+Асимптотической теории оценки в рукописи~\cite{gmm} нет: слова «Theorem», «asymptotic normality»,
+«weighting matrix» в ней не встречаются, а девять лемм --- вычислительные. Рукопись даёт конструкцию
+(тест-функции, явные формулы для их средних, целевые функции, приёмы оптимизации). Поэтому в
+разделе~\ref{sec:eff} асимптотика берётся из классической теории обобщённого метода моментов и из
+работы~\cite{balanov}, \srcref{BG9}{с.~9}, а не из рукописи.
+\end{remark}
+
+\section{Конструкция: области вокруг точек орбиты}\label{sec:centers}
+
+Схема профессора: вокруг каждой точки орбиты ставится область. Формально --- набор центров
+\begin{equation}\label{eq:centers}
+  x_{m,r}=G_m\theta_0+\delta\,u_r,\qquad m=1,\dots,M,\quad r=1,\dots,R,
+\end{equation}
+где $\theta_0$ --- текущее приближение (шаблон), $u_r$ --- смещения, $\delta>0$ --- их масштаб; всего
+$J=MR$ областей. Первый вопрос --- что эти $J$ чисел вообще дают. Ответ зависит от того, равномерны ли
+сдвиги, и он не такой, как кажется.
+
+\begin{lemma}[\dok; сдвиг центра = сдвиг распределения]\label{lem:shift}
+Для любых $h\le M$ и $x\in\R^d$
+\[
+  \psi_{\theta,p}(G_hx)=\psi_{\theta,p^{(h)}}(x),\qquad p^{(h)}_g\overset{\rm def}{=}p_{G_hg},\ g\in\cG .
+\]
+\end{lemma}
+
+\begin{proof}
+По~\eqref{eq:psi} и ортогональности $G_h$:
+\[
+  \psi_{\theta,p}(G_hx)=\nu^{-1}\sum_{m}p_m e^{-\|G_m\theta-G_hx\|^2/2\tau^2}
+  =\nu^{-1}\sum_{m}p_m e^{-\|G_h^{-1}G_m\theta-x\|^2/2\tau^2}.
+\]
+Замена $g=G_h^{-1}G_m$ (при пробегании $m$ по группе $g$ тоже пробегает всю группу) даёт
+$\nu^{-1}\sum_{g}p_{G_hg}e^{-\|g\theta-x\|^2/2\tau^2}$, что и есть $\psi_{\theta,p^{(h)}}(x)$.
+\end{proof}
+
+\begin{corollary}[\dok; инвариантность при равномерных сдвигах]\label{cor:inv}
+Если $p$ равномерно, то $p^{(h)}=p$ и потому $\psi_\theta(Gx)=\psi_\theta(x)$ для всех $G\in\cG$:
+\emph{среднее окна --- $\cG$-инвариантная функция центра}.
+\end{corollary}
+
+\begin{corollary}[\dok; центры точно на орбите вырождены]\label{cor:degen}
+Пусть $p$ равномерно и $\delta=0$, то есть центры поставлены точно в точки орбиты шаблона,
+$x_m=G_m\theta_0$. Тогда $\psi_\theta(x_1)=\dots=\psi_\theta(x_M)=\psi_\theta(\theta_0)$: все $M$ областей
+дают одно и то же число. Схема даёт одно уравнение, а не $M$.
+\end{corollary}
+
+\begin{corollary}[\dok; сведение к одной точке орбиты]\label{cor:local}
+Пусть $p$ равномерно. Тогда для центров~\eqref{eq:centers}
+\[
+  \psi_\theta\big(G_m\theta_0+\delta u_r\big)=\psi_\theta\big(\theta_0+\delta\,G_m^{-1}u_r\big).
+\]
+То есть $J=MR$ областей вокруг всех точек орбиты дают ровно те же числа, что $J$ областей вокруг
+\emph{одного} представителя $\theta_0$ со смещениями $G_m^{-1}u_r$. Если набор смещений $\{u_r\}$ сам
+$\cG$-инвариантен, число различных значений падает в $M$ раз.
+\end{corollary}
+
+\begin{proof}
+$G_m\theta_0+\delta u_r=G_m(\theta_0+\delta G_m^{-1}u_r)$, и остаётся применить следствие~\ref{cor:inv}.
+\end{proof}
+
+\begin{prosto}
+Это первое, что стоит сказать профессору. При равномерных сдвигах «смотреть на каждую точку орбиты
+отдельно» нельзя: средние окон не различают точки орбиты, они одинаковы по построению. Информацию несёт не
+то, \emph{вокруг какой} точки стоит область, а то, \emph{как она смещена} относительно неё. Поэтому
+$\delta>0$ обязательно, а смещения должны быть такими, чтобы их орбита $\{Gu\}$ была богатой --- см.\
+следствие~\ref{cor:circ}. При неравномерных сдвигах всё иначе: там инвариантность ломается
+(лемма~\ref{lem:shift}), и разница между областями вокруг разных точек орбиты как раз и несёт информацию о
+распределении сдвигов (раздел~\ref{sec:nonuni}).
+\end{prosto}
+
+\begin{figure}[ht]
+\centering
+\fig{fig_scheme.png}{\textwidth}
+\caption{Схема к следствиям~\ref{cor:degen} и~\ref{cor:local} (равномерные сдвиги, группа из $M=4$ поворотов;
+рисунок иллюстративный, без вычислений). (a)~Области поставлены точно в точки орбиты: по
+следствию~\ref{cor:inv} средние окон во всех $M$ центрах равны, то есть схема даёт одно уравнение.
+(b)~Области смещены на $\delta u$: значения различны, и по следствию~\ref{cor:local} этот набор совпадает с
+набором из $M$ областей вокруг одной точки орбиты со смещениями $G_m^{-1}u$. Информацию несёт смещение, а не
+то, вокруг какой точки орбиты стоит область.}
+\label{fig:scheme}
+\end{figure}
+
+Перейдём к производной. Обозначим
+\begin{equation}\label{eq:pi}
+  w_m(x)=e^{-\|G_m\theta-x\|^2/2\tau^2},\qquad
+  \pi_m(x)=\frac{p_m w_m(x)}{\sum_{l}p_l w_l(x)},\qquad
+  \bar x(x)=\sum_{m=1}^M\pi_m(x)\,G_m^{\!\top}x .
+\end{equation}
+Вектор $\bar x(x)$ --- взвешенное среднее прообразов $G_m^{\!\top}x$ точки $x$; веса $\pi_m(x)$ --- это
+апостериорное распределение сдвига, посчитанное с шириной $\tau$ вместо $\sg$.
+
+\begin{lemma}[\dok; якобиан локализованного момент-отображения]\label{lem:jac}
+Для любых $x$, $s>0$, $\sg>0$
+\begin{equation}\label{eq:jac}
+  \nabla_\theta\psi_{\theta,p}(x)=\frac{\psi_{\theta,p}(x)}{\tau^2}\,\big(\bar x(x)-\theta\big).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Дифференцируем~\eqref{eq:psi}. Так как $G_m^{\!\top}G_m=\Id$,
+\[
+  \nabla_\theta\Big(-\frac{\|G_m\theta-x\|^2}{2\tau^2}\Big)
+  =-\frac{G_m^{\!\top}(G_m\theta-x)}{\tau^2}=\frac{G_m^{\!\top}x-\theta}{\tau^2},
+\]
+поэтому $\nabla_\theta\psi=\nu^{-1}\tau^{-2}\sum_mp_mw_m(x)(G_m^{\!\top}x-\theta)$. Вынося
+$\nu^{-1}\sum_lp_lw_l(x)=\psi_{\theta,p}(x)$, получаем~\eqref{eq:jac}.
+\end{proof}
+
+\begin{lemma}[\dok; локализация у шаблона на орбите]\label{lem:loc}
+Пусть $p$ равномерно, стабилизатор $\theta$ тривиален и
+\[
+  \eps_\theta\overset{\rm def}{=}\min_{G\in\cG,\,G\ne \Id}\|G\theta-\theta\|>0,\qquad
+  \kappa_\theta\overset{\rm def}{=}(M-1)\,e^{-\eps_\theta^2/4\tau^2}.
+\]
+Тогда для $x=\theta+\delta v$ с $\delta\|v\|\le\eps_\theta/4$ выполнено
+\[
+  1-\pi_1(x)\le\kappa_\theta,\qquad
+  \big\|\bar x(x)-\theta-\delta v\big\|\le2\kappa_\theta\big(\|\theta\|+\delta\|v\|\big).
+\]
+\end{lemma}
+
+\begin{proof}
+Первое. $1-\pi_1=\sum_{m\ne1}w_m/\sum_lw_l\le\sum_{m\ne1}w_m/w_1$, и
+\[
+  \frac{w_m(x)}{w_1(x)}=\exp\Big\{\frac{\delta^2\|v\|^2-\|G_m\theta-\theta-\delta v\|^2}{2\tau^2}\Big\}.
+\]
+При $\delta\|v\|\le\eps_\theta/4$ имеем $\|G_m\theta-\theta-\delta v\|\ge\eps_\theta-\delta\|v\|\ge\tfrac34\eps_\theta$
+и $\delta^2\|v\|^2\le\eps_\theta^2/16$, поэтому показатель не превосходит
+$(\eps_\theta^2/16-9\eps_\theta^2/16)/2\tau^2=-\eps_\theta^2/4\tau^2$. Слагаемых $M-1$.
+
+Второе. По~\eqref{eq:pi} с $G_1=\Id$ имеем $G_1^{\!\top}x-\theta=\delta v$, поэтому
+\[
+  \bar x(x)-\theta-\delta v=(\pi_1-1)\,\delta v+\sum_{m\ne1}\pi_m\big(G_m^{\!\top}x-\theta\big).
+\]
+Для $m\ne1$: $\|G_m^{\!\top}x-\theta\|\le\|G_m^{\!\top}\theta-\theta\|+\delta\|v\|\le2\|\theta\|+\delta\|v\|$.
+Значит, норма не превосходит $(1-\pi_1)\delta\|v\|+(1-\pi_1)(2\|\theta\|+\delta\|v\|)
+\le2\kappa_\theta(\|\theta\|+\delta\|v\|)$.
+\end{proof}
+
+\section{Идентифицируемость: сколько областей и где}\label{sec:ident}
+
+\subsection{Локальная идентифицируемость}
+
+Локальная идентифицируемость --- это невырожденность якобиана отображения
+$\theta\mapsto\big(\psi_\theta(x_1),\dots,\psi_\theta(x_J)\big)$. Лемма~\ref{lem:loc} говорит, что у шаблона
+на орбите якобиан с точностью до малой поправки равен матрице смещений.
+
+\begin{theorem}[\dok; локальная идентифицируемость]\label{thm:local}
+Пусть $p$ равномерно, стабилизатор $\theta$ тривиален, $\theta_0=\theta$. Возьмём центры
+$x_j=\theta_0+\delta v_j$, $j\le J$, с $\|v_j\|\le1$ и $\delta\le\eps_\theta/4$. Пусть
+$V\in\R^{J\times d}$ --- матрица со строками $v_j^{\!\top}$ и $s_{\min}=s_{\min}(V)$ --- её наименьшее
+сингулярное число. Если
+\begin{equation}\label{eq:cond}
+  \delta\,s_{\min}(V)>2\sqrt J\,\kappa_\theta\big(\|\theta\|+\delta\big),
+\end{equation}
+то якобиан $D=\big(\nabla_\theta\psi_\theta(x_j)^{\!\top}\big)_{j\le J}\in\R^{J\times d}$ имеет ранг $d$, и
+локализованное момент-отображение инъективно в окрестности $\theta$ (с точностью до действия группы).
+\end{theorem}
+
+\begin{proof}
+По лемме~\ref{lem:jac} строка $j$ равна $\tau^{-2}\psi_\theta(x_j)\big(\bar x(x_j)-\theta\big)^{\!\top}$.
+По лемме~\ref{lem:loc} $\bar x(x_j)-\theta=\delta v_j+\rho_j$ с $\|\rho_j\|\le\bar\rho:=2\kappa_\theta(\|\theta\|+\delta)$.
+Значит, $D=\Lambda\,(\delta V+P)$, где $\Lambda=\mathrm{diag}\big(\tau^{-2}\psi_\theta(x_j)\big)$ невырождена
+(все $\psi_\theta(x_j)>0$ как суммы экспонент), а $P$ --- матрица со строками $\rho_j^{\!\top}$, причём
+$\|P\|_{\rm op}\le\|P\|_F\le\sqrt J\,\bar\rho$. По неравенству Вейля для сингулярных чисел
+\[
+  s_{\min}(\delta V+P)\ \ge\ \delta\,s_{\min}(V)-\|P\|_{\rm op}\ \ge\ \delta\,s_{\min}(V)-\sqrt J\,\bar\rho\ >\ 0
+\]
+в силу~\eqref{eq:cond}. Следовательно, $\mathrm{rank}\,D=d$, и по теореме об обратной функции отображение
+локально инъективно.
+\end{proof}
+
+\begin{remark}
+Условие~\eqref{eq:cond} --- это требование «окно у́же, чем орбита разрежена»: $\kappa_\theta$ убывает как
+$e^{-\eps_\theta^2/4\tau^2}$, поэтому неравенство выполняется, как только $\tau=\sqrt{\sg^2+s^2}$ заметно
+меньше расстояния $\eps_\theta$ между точками орбиты. При большом шуме оно нарушается --- об этом
+раздел~\ref{sec:price}.
+\end{remark}
+
+Теперь --- схема профессора в чистом виде: одна область вокруг каждой точки орбиты, $R=1$, общее смещение $u$.
+
+\begin{corollary}[\dok; $M$ областей, по одной на точку орбиты]\label{cor:circ}
+Пусть $p$ равномерно, $R=1$, $u_1=u$, то есть центры $x_m=G_m\theta_0+\delta u$, $m\le M$, $\theta_0=\theta$.
+По следствию~\ref{cor:local} это эквивалентно центрам $\theta+\delta\,G_m^{-1}u$, то есть набору смещений
+$v_m=G_m^{-1}u$. Тогда:
+\begin{enumerate}[label=(\alph*)]
+\item $s_{\min}(V)>0$ тогда и только тогда, когда орбита смещения порождает всё пространство:
+$\mathrm{span}\{Gu\colon G\in\cG\}=\R^d$;
+\item для $\cG=\Zd$ (циклические сдвиги, $M=d$) матрица $V$ циклическая с первой строкой $u$, поэтому
+$s_{\min}(V)=\min_{\ell}|\hat u_\ell|$, где $\hat u$ --- дискретное преобразование Фурье вектора $u$. Условие
+(a) превращается в $\hat u_\ell\ne0$ при всех $\ell$, и оно выполнено для типичного $u$.
+\end{enumerate}
+При выполнении~\eqref{eq:cond} с этим $s_{\min}$ достаточно $J=M$ областей --- ровно по одной вокруг каждой
+точки орбиты.
+\end{corollary}
+
+\begin{proof}
+(a) $s_{\min}(V)>0$ означает, что строки $V$ порождают $\R^d$, а строки --- это $G_m^{-1}u$, $m\le M$.
+(b) Для циклических сдвигов $(G_m^{-1}u)$, $m\le d$, --- это все циклические сдвиги вектора $u$, то есть $V$ ---
+циклическая матрица. Её собственные значения равны $\hat u_\ell$, а собственные векторы --- столбцы
+преобразования Фурье, поэтому сингулярные числа равны $|\hat u_\ell|$. Условие (a) означает невырожденность
+$V$, то есть $\hat u_\ell\ne0$ при всех $\ell$.
+\end{proof}
+
+\begin{glavnoe}{Ответ на вопрос «сколько областей и где»}
+\dok\ Локально: $M$ областей, по одной вокруг каждой точки орбиты, со смещением $\delta u$, у которого
+орбита $\{Gu\}$ порождает $\R^d$ (для циклических сдвигов --- $\hat u_\ell\ne0$ при всех $\ell$), и с
+$\delta\le\eps_\theta/4$, удовлетворяющим~\eqref{eq:cond}. Меньше $d$ областей не хватит никогда:
+$J\ge d$ необходимо, потому что оцениваются $d$ чисел. Для циклических сдвигов $M=d$, то есть схема
+профессора оптимальна по числу областей.
+
+Чего делать нельзя: ставить области \emph{точно} в точки орбиты ($\delta=0$) --- по
+следствию~\ref{cor:degen} все $M$ чисел тогда совпадают.
+\end{glavnoe}
+
+\subsection{Глобальная идентифицируемость: центры на прямой}
+
+Локальная невырожденность не отличает далёкие орбиты. Для глобального утверждения удобна другая расстановка
+центров --- вдоль прямой; она тоже укладывается в схему «области вокруг орбиты», если считать прямую
+направлением смещения, а $\delta$ --- переменным.
+
+\begin{theorem}[\dok; $M+1$ центр на прямой]\label{thm:newton}
+Пусть $p$ равномерно, $u\in\R^d$, $\delta>0$, и центры $x_t=t\,\delta u$, $t=0,1,\dots,M$. Тогда значения
+$\psi_\theta(x_t)$ определяют мультимножество проекций орбиты
+$\big\{\ip{G_m\theta}{u}\colon m\le M\big\}$.
+\end{theorem}
+
+\begin{proof}
+По лемме~\ref{lem:laplace}
+\[
+  \frac{\psi_\theta(x_t)}{A(x_t)}=\frac1M\sum_{m=1}^M z_m^{\,t},\qquad
+  z_m=\exp\Big\{\frac{\delta\ip{G_m\theta}{u}}{\tau^2}\Big\}>0 ,
+\]
+а множитель $A(x_t)$ известен. Значит, известны степенные суммы $P_t=\sum_mz_m^t$ при $t=1,\dots,M$.
+Тождества Ньютона $k\,e_k=\sum_{i=1}^k(-1)^{i-1}e_{k-i}P_i$, $e_0=1$, дают элементарные симметрические
+многочлены $e_1,\dots,e_M$, то есть многочлен $\prod_m(z-z_m)$, то есть мультимножество его корней
+$\{z_m\}$. Остаётся $\ip{G_m\theta}{u}=\tau^2\log z_m/\delta$.
+\end{proof}
+
+\begin{remark}\label{rem:global}
+Восстановление самой орбиты по мультимножествам проекций на достаточный набор направлений --- отдельное
+утверждение; оно доказано в подробной версии (\dokpv, \cite[теоремы~2 и~5]{proof}): конечного набора
+центров хватает для \emph{любого} сигнала, а $2d+1$ центра общего положения хватает для типичного.
+Здесь важно другое: теорема~\ref{thm:newton} показывает, какой именно объект извлекается из одной прямой
+центров, и её доказательство --- три строки из~\eqref{eq:laplace}. При неизвестном распределении сдвигов
+тождества Ньютона перестают работать, и их место занимает метод Прони --- теорема~\ref{thm:prony}.
+\end{remark}
+
+\section{Эффективность: оптимальные веса}\label{sec:eff}
+
+\subsection{Схема и классическое неравенство}
+
+Фиксируем центры $x_1,\dots,x_J$ и ширину $s$. Моментные условия --- это
+$g_j(y,\theta)=\varphi_{x_j}(y)-\psi_\theta(x_j)$, а оценка обобщённого метода моментов --- решение задачи
+\begin{equation}\label{eq:gmom}
+  \hat\theta=\arg\min_\theta\ \big(C-\psi_\theta\big)^{\!\top}W\big(C-\psi_\theta\big),\qquad
+  C=(C_j)_{j\le J},\quad \psi_\theta=\big(\psi_\theta(x_j)\big)_{j\le J},
+\end{equation}
+с положительно определённой весовой матрицей $W$. По классической теории~\cite{hansen}, при обычных условиях
+регулярности
+\[
+  \sqrt n\,(\hat\theta-\theta)\ \Rightarrow\ N\Big(0,\ (D^{\!\top}WD)^{-1}D^{\!\top}W\Sigma WD(D^{\!\top}WD)^{-1}\Big),
+\]
+где $D=\big(\nabla_\theta\psi_\theta(x_j)^{\!\top}\big)_{j\le J}\in\R^{J\times d}$ --- якобиан
+леммы~\ref{lem:jac}, а $\Sigma=\mathrm{Cov}_\theta\big(\varphi(Y)\big)\in\R^{J\times J}$ --- ковариация
+тест-функций. Минимум по $W$ достигается при $W=\Sigma^{-1}$ и равен
+\begin{equation}\label{eq:vopt}
+  V_{\rm opt}=\big(D^{\!\top}\Sigma^{-1}D\big)^{-1}.
+\end{equation}
+Эта оптимальность --- внутри выбранного семейства моментов; см.\ формулировку в~\cite{balanov},
+\srcref{BG9}{с.~9}.
+
+\begin{theorem}[\dok; информационное неравенство]\label{thm:info}
+Пусть $\Sigma\succ0$ и допустимо дифференцирование под знаком интеграла. Тогда
+\begin{enumerate}[label=(\alph*)]
+\item $D=\E_\theta\big[\varphi(Y)\,s_\theta(Y)^{\!\top}\big]$, где $s_\theta=\nabla_\theta\log p_{\theta,p}$ ---
+функция вклада;
+\item $D^{\!\top}\Sigma^{-1}D\preceq\cI(\theta)$, то есть $V_{\rm opt}\succeq\cI(\theta)^{-1}$:
+оптимально взвешенный GMoM не лучше границы Крамера--Рао;
+\item для направления $a\in\R^d$ равенство $a^{\!\top}D^{\!\top}\Sigma^{-1}Da=a^{\!\top}\cI(\theta)a$
+выполнено тогда и только тогда, когда $a^{\!\top}s_\theta$ лежит в линейной оболочке центрированных
+тест-функций $\tilde\varphi_j=\varphi_j-\E\varphi_j$ в $L^2(P_\theta)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) $\psi_\theta(x_j)=\int\varphi_j(y)p_{\theta,p}(y)\,dy$, поэтому
+$\nabla_\theta\psi_\theta(x_j)=\int\varphi_j\nabla_\theta p_{\theta,p}=\int\varphi_j s_\theta p_{\theta,p}
+=\E[\varphi_j s_\theta]$.
+
+(b),(c) Зафиксируем $a$ и положим $h=a^{\!\top}s_\theta\in L^2(P_\theta)$; $\E h=0$, $\E h^2=a^{\!\top}\cI(\theta)a$.
+По (a) и $\E s_\theta=0$ ковариационный вектор равен
+$c:=\mathrm{Cov}(\varphi,h)=\E[\tilde\varphi\,h]=Da\in\R^J$. Ортогональная проекция $h$ на линейную оболочку
+$\mathrm{span}(\tilde\varphi_1,\dots,\tilde\varphi_J)$ в $L^2(P_\theta)$ равна $c^{\!\top}\Sigma^{-1}\tilde\varphi$,
+и её квадрат нормы равен $c^{\!\top}\Sigma^{-1}c=a^{\!\top}D^{\!\top}\Sigma^{-1}Da$. Норма проекции не
+превосходит нормы вектора, что даёт (b); равенство равносильно совпадению $h$ со своей проекцией, то есть
+принадлежности $h$ оболочке, что даёт (c).
+\end{proof}
+
+\begin{remark}\label{rem:known}
+Утверждение~\ref{thm:info}(c) не ново: в~\cite{balanov}, \srcref{BG9}{с.~9}, оно сформулировано теми же
+словами --- оптимальный GMoM достигает границы Крамера--Рао ровно тогда, когда функция вклада лежит в
+замкнутой линейной оболочке выбранных моментных функций, --- со ссылкой на классическую литературу по
+обобщённому методу моментов. Мы приводим доказательство, потому что дальше нужны именно эти три строки, а не
+только факт.
+\end{remark}
+
+\subsection{Сырые окна: равенства при конечном $J$ нет, но есть в пределе}
+
+\begin{theorem}[\dok; окна порождают всё]\label{thm:dense}
+Зафиксируем $s>0$ и непустое открытое $U\subset\R^d$. Линейная оболочка семейства
+$\{\varphi_x\colon x\in U\}$ плотна в $L^2(P_\theta)$.
+\end{theorem}
+
+\begin{proof}
+Пусть $h\in L^2(P_\theta)$ и $\E[h\,\varphi_x]=0$ при всех $x\in U$. Положим $g=h\,p_{\theta,p}$; тогда
+$g\in L^1(\R^d)$, так как $\int|h|p_{\theta,p}\le\big(\int h^2p_{\theta,p}\big)^{1/2}<\infty$. Условие
+означает, что свёртка
+\[
+  F(x)=\big(g*K_s\big)(x)=\int g(y)\,e^{-\|y-x\|^2/2s^2}\,dy
+\]
+обращается в нуль на $U$. Запишем
+\[
+  F(x)=e^{-\|x\|^2/2s^2}\int g(y)\,e^{-\|y\|^2/2s^2}\,e^{\ip{y}{x}/s^2}\,dy .
+\]
+Подынтегральная функция при любом комплексном $x$ мажорируется величиной
+$|g(y)|\,e^{-\|y\|^2/2s^2}e^{\|y\|\,\|x\|/s^2}$, интегрируемой при каждом $x$, поэтому $F$ продолжается до
+целой функции на $\CC^d$; в частности, $F$ вещественно-аналитична. Аналитическая функция, равная нулю на
+открытом множестве связного $\R^d$, равна нулю всюду, значит $g*K_s\equiv0$. Преобразование Фурье даёт
+$\hat g\cdot\hat K_s\equiv0$, а $\hat K_s(\zeta)=(2\pi)^{d/2}s^{d}e^{-s^2\|\zeta\|^2/2}>0$, поэтому
+$\hat g\equiv0$ и $g=0$ почти всюду. Так как $p_{\theta,p}>0$ всюду, $h=0$ почти всюду относительно
+$P_\theta$. Ортогональное дополнение оболочки тривиально, то есть оболочка плотна.
+\end{proof}
+
+\begin{corollary}[\dok]\label{cor:limit}
+Пусть центры $x_1,x_2,\dots$ плотны в некотором открытом $U$. Тогда
+$V_{\rm opt}(J)\to\cI(\theta)^{-1}$ при $J\to\infty$: оценка по локализованным моментам асимптотически
+эффективна в пределе по числу областей. При конечном $J$ равенство возможно только в исключительном случае,
+когда функция вклада попала в конечномерную оболочку окон.
+\end{corollary}
+
+\begin{proof}
+$a^{\!\top}D^{\!\top}\Sigma^{-1}Da$ --- квадрат нормы проекции $a^{\!\top}s_\theta$ на оболочку первых $J$
+функций (доказательство теоремы~\ref{thm:info}); оболочки вложены и их объединение плотно по
+теореме~\ref{thm:dense}, поэтому норма проекции монотонно растёт к $\|a^{\!\top}s_\theta\|=\big(a^{\!\top}\cI a\big)^{1/2}$.
+Значит, $D^{\!\top}\Sigma^{-1}D\uparrow\cI(\theta)$ и $V_{\rm opt}\downarrow\cI(\theta)^{-1}$.
+\end{proof}
+
+\subsection{Нормированные области: точное равенство при $J=M$}
+
+Предыдущий пункт говорит, что сырых значений окон при конечном числе областей не хватает. Оказывается,
+хватает их \emph{отношений} --- и ровно $M$ областей, по одной вокруг каждой точки орбиты.
+
+\begin{definition}[нормированные области]\label{def:norm}
+Для шаблона $\theta_0$ и ширины $s$ положим
+\begin{equation}\label{eq:normwin}
+  \pi^{\theta_0}_m(y)=\frac{p_m\,K\big((y-G_m\theta_0)/s\big)}{\sum_{l}p_l\,K\big((y-G_l\theta_0)/s\big)},
+  \qquad
+  \omega_{\theta_0}(y)=\sum_{m=1}^M\pi^{\theta_0}_m(y)\,G_m^{\!\top}y\ \in\R^d .
+\end{equation}
+Это те же $M$ областей вокруг точек орбиты шаблона, но их веса нормированы на суммарный вес по орбите.
+\end{definition}
+
+\begin{theorem}[\dok; нормированные области дают функцию вклада]\label{thm:exact}
+Пусть $s=\sg$ и $\theta_0$ лежит на орбите $\theta$. Тогда
+\begin{equation}\label{eq:score}
+  s_\theta(y)=\frac{\omega_\theta(y)-\theta}{\sg^2}\qquad\text{для всех }y\in\R^d .
+\end{equation}
+Следовательно, $d$ статистик~\eqref{eq:normwin} порождают функцию вклада, в теореме~\ref{thm:info}(c)
+достигается равенство по всем направлениям, и оценка обобщённого метода моментов, построенная на них с
+оптимальным весом, имеет асимптотическую ковариацию ровно $\cI(\theta)^{-1}$.
+\end{theorem}
+
+\begin{proof}
+Дифференцируем~\eqref{eq:mixture}. Так как
+$\nabla_\theta\gamma_\sg(y-G_m\theta)=\gamma_\sg(y-G_m\theta)\,G_m^{\!\top}(y-G_m\theta)/\sg^2$ и
+$G_m^{\!\top}(y-G_m\theta)=G_m^{\!\top}y-\theta$,
+\[
+  s_\theta(y)=\frac{\nabla_\theta p_{\theta,p}(y)}{p_{\theta,p}(y)}
+  =\frac{1}{\sg^2}\,\frac{\sum_m p_m\gamma_\sg(y-G_m\theta)\big(G_m^{\!\top}y-\theta\big)}
+  {\sum_l p_l\gamma_\sg(y-G_l\theta)}
+  =\frac{1}{\sg^2}\sum_m\pi_m(y)\big(G_m^{\!\top}y-\theta\big),
+\]
+где $\pi_m(y)=p_m\gamma_\sg(y-G_m\theta)/\sum_lp_l\gamma_\sg(y-G_l\theta)$. При $s=\sg$ и $\theta_0=\theta$
+множитель $(2\pi\sg^2)^{-d/2}$ в числителе и знаменателе сокращается, и $\pi_m=\pi^{\theta_0}_m$
+из~\eqref{eq:normwin}. Так как $\sum_m\pi_m=1$, получаем~\eqref{eq:score}. Если $\theta_0=G\theta$, то
+$\pi^{G\theta}_m(y)=\pi^{\theta}_{m'}(y)$ при соответствующей перенумерации, и $\omega_{G\theta}=\omega_\theta$.
+Равенство в теореме~\ref{thm:info}(c) выполнено, поскольку каждая координата $s_\theta$ есть линейная
+комбинация координат $\omega_\theta$ и константы.
+\end{proof}
+
+\begin{glavnoe}{Ответ на вопрос об эффективности}
+\dok\ Разница между «не хватает» и «хватает» --- это \emph{нормировка}. Сырые значения окон $C_j$ не
+содержат функции вклада ни при каком конечном числе областей (теорема~\ref{thm:info}(c)) и дают границу
+Крамера--Рао лишь в пределе $J\to\infty$ (следствие~\ref{cor:limit}). Отношения весов областей по орбите
+--- то есть веса $\pi_m$ из~\eqref{eq:normwin} --- дают функцию вклада точно, при $s=\sg$ и шаблоне на
+орбите, и уже при $M$ областях (теорема~\ref{thm:exact}).
+
+Практический смысл: в схеме «область вокруг каждой точки орбиты» надо считать не абсолютный вес области, а
+её долю в суммарном весе по орбите. В рукописи о смесях этому соответствует шаг разметки и уточнения
+(разделы~2.3--2.4 из~\cite{gmm}), где компонентам приписываются апостериорные веса.
+\end{glavnoe}
+
+\begin{remark}[как это соотносится с новой литературой]\label{rem:balanov}
+В работе~\cite{balanov} (май 2026) доказано, что при малом отношении сигнал/шум GMoM по \emph{полиномиальным}
+моментам до порядка $L_{\rm mom}\ge r_{\rm loc}$ с оптимальным весом имеет ту же ведущую асимптотическую
+ковариацию, что и максимальное правдоподобие, с расхождением $O(\mathrm{SNR}^{L_{\rm mom}+1})$
+(теорема~1.1, \srcref{BG7}{с.~7}); на каждом «слое» $U_k$ обе информационные матрицы имеют один и тот же
+ведущий член порядка $\mathrm{SNR}^k$ (теорема~1.2, \srcref{BG9}{с.~9}). Наше утверждение другое и
+дополняющее: оно \emph{точное} (не асимптотическое по SNR), относится к локализованным, а не полиномиальным
+тест-функциям, и указывает конкретный конечный набор из $M$ статистик. Цена --- необходимость шаблона на
+орбите и ширины $s=\sg$; у~\cite{balanov} таких требований нет.
+\end{remark}
+
+\section{Цена при большом шуме}\label{sec:price}
+
+\begin{definition}[число наблюдений для различения пары]\label{def:nstar}
+Для тест-функции $\varphi$ и пары сигналов $\theta$, $\theta'$ положим
+\[
+  n^*(\varphi)=\frac{\big(\sd_\theta\varphi+\sd_{\theta'}\varphi\big)^2}
+  {\big(\E_\theta\varphi(Y)-\E_{\theta'}\varphi(Y)\big)^2},\qquad
+  \sd_\theta\varphi=\big(\Var_\theta\varphi(Y)\big)^{1/2}.
+\]
+Это число наблюдений, при котором разность средних сравнивается с суммой стандартных ошибок.
+\end{definition}
+
+Обозначим тензоры моментов орбиты
+\begin{equation}\label{eq:Tk}
+  T_k(\theta,p)=\sum_{m=1}^Mp_m\,(G_m\theta)^{\otimes k},\qquad k=1,2,\dots
+\end{equation}
+Всюду ниже сравниваются сигналы одной нормы: $\|\theta\|$ определяется по данным из
+$\E\|Y\|^2=\|\theta\|^2+d\sg^2$ со скоростью $n^{-1/2}$, поэтому пары разной нормы различаются дёшево и
+интереса не представляют.
+
+\begin{utv}[\dok; центр масштаба $\sg$]\label{utv:price}
+Пусть $\|\theta\|=\|\theta'\|$ и $T_j(\theta,p)=T_j(\theta',p)$ при $j<k$. Возьмём центр $x=\sg\zeta$ и
+ширину $s=\beta\sg$ с фиксированными $\zeta\in\R^d$, $\beta>0$, и положим
+\[
+  \Delta_k(\zeta)=\big\langle T_k(\theta,p)-T_k(\theta',p),\ \zeta^{\otimes k}\big\rangle,\qquad
+  C_0=\big(1+\beta^{-2}\big)^{-d/2}e^{-\|\zeta\|^2/(2+2\beta^2)},
+\]
+\[
+  V_0=\big(1+2\beta^{-2}\big)^{-d/2}e^{-\|\zeta\|^2/(2+\beta^2)}-C_0^2 .
+\]
+Если $\Delta_k(\zeta)\ne0$, то
+\begin{equation}\label{eq:price}
+  \lim_{\sg\to\infty}\frac{n^*(\varphi_x)}{\sg^{2k}}
+  =\frac{4\,(k!)^2\,(1+\beta^2)^{2k}\,V_0}{C_0^2\,\Delta_k(\zeta)^2}.
+\end{equation}
+\end{utv}
+
+\begin{proof}
+Здесь $\tau^2=\sg^2(1+\beta^2)$ и $\nu^{-1}=(1+\beta^{-2})^{-d/2}$ --- постоянная. По
+лемме~\ref{lem:laplace}
+\[
+  \psi_{\theta,p}(\sg\zeta)=\nu^{-1}e^{-\|\zeta\|^2/(2+2\beta^2)}\,e^{-\|\theta\|^2/2\tau^2}
+  \sum_mp_m e^{\ip{G_m\theta}{\lambda}},\qquad \lambda=\frac{\zeta}{\sg(1+\beta^2)} .
+\]
+Разлагая экспоненту, $\sum_mp_me^{\ip{G_m\theta}{\lambda}}=\sum_{j\ge0}\frac1{j!}\ip{T_j(\theta,p)}{\lambda^{\otimes j}}$.
+Множители перед суммой одинаковы для $\theta$ и $\theta'$ (нормы равны), члены с $j<k$ совпадают, поэтому
+\[
+  \psi_{\theta,p}(\sg\zeta)-\psi_{\theta',p}(\sg\zeta)
+  =C_0\,\frac{\Delta_k(\zeta)}{k!\,\sg^{k}(1+\beta^2)^{k}}\,\big(1+O(\sg^{-1})\big),
+\]
+поскольку $|\ip{T_j}{\lambda^{\otimes j}}|\le\|\theta\|^j\|\lambda\|^j$ и хвост $j>k$ имеет порядок
+$\sg^{-k-1}$, а $e^{-\|\theta\|^2/2\tau^2}=1+O(\sg^{-2})$.
+
+Дисперсия. $\varphi_x^2(y)=K\big((y-x)/(s/\sqrt2)\big)$, поэтому $\E_\theta\varphi_x^2$ --- это
+$\psi_{\theta,p}$ с шириной $s/\sqrt2$; по~\eqref{eq:psi} при $\sg\to\infty$ она стремится к
+$(1+2\beta^{-2})^{-d/2}e^{-\|\zeta\|^2/(2+\beta^2)}$, а $\E_\theta\varphi_x\to C_0$. Значит,
+$\Var_\theta\varphi_x\to V_0$, и то же для $\theta'$. Подстановка в определение~\ref{def:nstar} даёт
+$n^*\sg^{-2k}\to\big(2\sqrt{V_0}\big)^2(k!)^2(1+\beta^2)^{2k}/\big(C_0^2\Delta_k^2\big)$,
+что и есть~\eqref{eq:price}. При $k=3$ множитель равен $4\cdot(3!)^2=144$.
+\end{proof}
+
+\begin{utv}[\dok; неподвижный центр]\label{utv:fixed}
+В тех же предположениях возьмём центр $x$ и ширину $s$ \emph{не зависящими} от $\sg$. Если
+$\big\langle T_k(\theta,p)-T_k(\theta',p),x^{\otimes k}\big\rangle\ne0$, то
+\begin{equation}\label{eq:fixed}
+  \lim_{\sg\to\infty}\frac{n^*(\varphi_x)}{\sg^{\,d+4k}}
+  =\frac{4\,(k!)^2\,2^{-d/2}\,s^{-d}}{\big\langle T_k(\theta,p)-T_k(\theta',p),x^{\otimes k}\big\rangle^2}.
+\end{equation}
+\end{utv}
+
+\begin{proof}
+Теперь $\tau^2=\sg^2+s^2\sim\sg^2$, $\nu^{-1}=(1+\sg^2/s^2)^{-d/2}\sim(s/\sg)^d$, а аргумент экспоненты
+в~\eqref{eq:laplace} равен $\ip{G_m\theta}{x}/\tau^2\to0$. Как и выше,
+\[
+  \psi_{\theta,p}(x)-\psi_{\theta',p}(x)
+  =\nu^{-1}e^{-\|x\|^2/2\tau^2}\,\frac{\big\langle\Delta T_k,x^{\otimes k}\big\rangle}{k!\,\tau^{2k}}\big(1+o(1)\big),
+  \qquad \Delta T_k=T_k(\theta,p)-T_k(\theta',p),
+\]
+то есть порядок $(s/\sg)^d\sg^{-2k}$, а не $\sg^{-k}$: неподвижный центр «видит» момент порядка $k$ лишь в
+члене $\tau^{-2k}$. Дисперсия: $\E\varphi_x^2\sim(1+2\sg^2/s^2)^{-d/2}\sim2^{-d/2}(s/\sg)^d$, тогда как
+$(\E\varphi_x)^2\sim(s/\sg)^{2d}$ пренебрежимо мало, поэтому $\Var_\theta\varphi_x\sim2^{-d/2}(s/\sg)^d$.
+Подставляя в определение~\ref{def:nstar},
+\[
+  n^*(\varphi_x)\sim\frac{4\cdot2^{-d/2}(s/\sg)^d\,(k!)^2\tau^{4k}}
+  {(s/\sg)^{2d}\big\langle\Delta T_k,x^{\otimes k}\big\rangle^2}
+  =\frac{4\,(k!)^2\,2^{-d/2}}{\big\langle\Delta T_k,x^{\otimes k}\big\rangle^2}\Big(\frac\sg s\Big)^{d}\sg^{4k},
+\]
+что совпадает с~\eqref{eq:fixed}.
+\end{proof}
+
+\begin{glavnoe}{Два режима, которые нельзя путать}
+\dok\ Показатель шума зависит от того, как выбран центр.
+\begin{itemize}[nosep]
+\item Центр и ширина порядка $\sg$: $n^*\asymp\sg^{2k}$, где $k$ --- первый порядок, на котором тензоры
+моментов орбит различаются (утверждение~\ref{utv:price}). Это тот же показатель, что у любой процедуры:
+меньше $c\,\sg^{2k}$ наблюдений не хватает никому~\cite[теорема~2.16]{bandeira}, \srcref{B14}{с.~14}; для
+типичного сигнала и циклических сдвигов $k=3$~\cite[теорема~4.1]{bandeira}, \srcref{B29}{с.~29}, то есть
+$\sg^6$~\cite{perry}, \srcref{PW8}{с.~8}.
+\item Неподвижный центр: $n^*\asymp\sg^{\,d+4k}$ (утверждение~\ref{utv:fixed}) --- хуже и по показателю при
+$k$, и на целую степень $\sg^d$.
+\end{itemize}
+Отсюда вывод про схему профессора: области вокруг точек орбиты с фиксированным смещением $\delta u$ --- это
+конструкция для \emph{умеренного} шума, когда $\tau$ меньше разрежённости орбиты $\eps_\theta$ (условие
+теоремы~\ref{thm:local}). В пределе $\sg\to\infty$ при фиксированной размерности она проигрывает, и центр
+надо брать масштаба $\sg$. Это не недостаток схемы, а указание на её режим: именно в умеренном шуме она
+даёт точное равенство с границей Крамера--Рао (теорема~\ref{thm:exact}), недостижимое для полиномов
+конечной степени.
+\end{glavnoe}
+
+\section{Неравномерное распределение сдвигов}\label{sec:nonuni}
+
+Пусть теперь $p$ не равномерно. Все формулы раздела~\ref{sec:setup} выписаны сразу для общего $p$; меняется
+другое --- лемма~\ref{lem:shift} перестаёт давать инвариантность, и схема «область вокруг каждой точки
+орбиты» становится по-настоящему информативной.
+
+\begin{remark}[почему здесь схема работает «как задумано»]\label{rem:whynonuni}
+По лемме~\ref{lem:shift} $\psi_{\theta,p}(G_hx)=\psi_{\theta,p^{(h)}}(x)$. При равномерном $p$ правая часть
+не зависит от $h$ (следствие~\ref{cor:inv}), и области вокруг разных точек орбиты дают одно и то же
+(следствие~\ref{cor:degen}). При неравномерном $p$ сдвиг центра на $G_h$ равносилен сдвигу распределения
+$p\mapsto p^{(h)}$, поэтому $M$ значений вокруг $M$ точек орбиты различны, и их различия --- это ровно
+информация о $p$.
+\end{remark}
+
+\begin{theorem}[\dok; метод Прони: $2M$ центров на прямой]\label{thm:prony}
+Пусть $u\in\R^d$, $\delta>0$, центры $x_t=t\,\delta u$, $t=0,1,\dots,2M-1$, веса $p_m>0$ неизвестны, а
+проекции $\ip{G_m\theta}{u}$, $m\le M$, попарно различны. Тогда значения $\psi_{\theta,p}(x_t)$ определяют
+одновременно мультимножество проекций $\{\ip{G_m\theta}{u}\}$ и соответствующие веса $\{p_m\}$.
+\end{theorem}
+
+\begin{proof}
+По лемме~\ref{lem:laplace} известны числа
+\[
+  \mu_t=\frac{\psi_{\theta,p}(x_t)}{A(x_t)}=\sum_{m=1}^Mp_m z_m^{\,t},\qquad
+  z_m=e^{\delta\ip{G_m\theta}{u}/\tau^2}>0,\quad t=0,\dots,2M-1,
+\]
+причём $z_1,\dots,z_M$ попарно различны. Составим ганкелевы матрицы
+$H_0=(\mu_{i+j})_{i,j=0}^{M-1}$ и $H_1=(\mu_{i+j+1})_{i,j=0}^{M-1}$ и матрицу Вандермонда
+$V=(z_m^{\,i})_{i=0,\dots,M-1;\ m=1,\dots,M}$. Прямой подсчёт даёт
+\[
+  H_0=V\,\mathrm{diag}(p)\,V^{\!\top},\qquad H_1=V\,\mathrm{diag}(p)\,\mathrm{diag}(z)\,V^{\!\top}.
+\]
+Матрица $V$ невырождена (узлы различны), $\mathrm{diag}(p)$ невырождена ($p_m>0$), поэтому $H_0$ обратима и
+\[
+  H_0^{-1}H_1=V^{-\top}\mathrm{diag}(z)\,V^{\!\top},
+\]
+то есть собственные числа матрицы $H_0^{-1}H_1$ --- это в точности $z_1,\dots,z_M$. Зная узлы, находим
+веса: равенства $\mu_t=\sum_mp_mz_m^t$ при $t=0,\dots,M-1$ --- это система $Vp=(\mu_0,\dots,\mu_{M-1})^{\!\top}$
+с невырожденной матрицей, значит $p$ определено однозначно. Наконец,
+$\ip{G_m\theta}{u}=\tau^2\log z_m/\delta$.
+\end{proof}
+
+\begin{remark}\label{rem:prony}
+Сравнение с равномерным случаем. При известном равномерном $p$ хватает $M+1$ центра и тождеств Ньютона
+(теорема~\ref{thm:newton}); при неизвестном $p$ тождества Ньютона неприменимы --- степенные суммы
+заменяются взвешенными, --- и их место занимает классическая схема Прони, которой нужно вдвое больше
+центров, $2M$. Условия --- различность проекций (выполнена для типичного направления $u$, если стабилизатор
+$\theta$ тривиален) и положительность всех весов. Если стабилизатор нетривиален, совпадающие узлы
+склеиваются, и восстанавливаются суммарные веса склеенных точек --- то есть ровно то, что вообще
+определимо.
+\end{remark}
+
+\begin{corollary}[\izv\ + \dok; цена при неравномерных сдвигах]\label{cor:price4}
+Пусть при распределении $p$ второй момент $T_2(\cdot,p)$ уже разделяет орбиты рассматриваемой пары, то есть
+в обозначениях утверждения~\ref{utv:price} $k=2$. Тогда для окон с центром масштаба $\sg$ выполнено
+$n^*\asymp\sg^4$, а не $\sg^6$.
+\end{corollary}
+
+\begin{proof}
+Подстановка $k=2$ в~\eqref{eq:price}.
+\end{proof}
+
+\begin{remark}[согласие с литературой]\label{rem:lit4}
+Предпосылка следствия~\ref{cor:price4} --- не наше утверждение, а известный факт. Для циклических сдвигов
+при апериодическом распределении сложность равна $\omega(1/\mathrm{SNR}^2)$ вместо $\omega(1/\mathrm{SNR}^3)$
+при равномерном~\cite{abbe_aperiodic}, \srcref{AP1}{с.~1}, то есть $\sg^4$ вместо $\sg^6$. Для $SO(3)$ с
+неизвестным неравномерным распределением поворотов орбита сигнала и само распределение совместно
+определяются первым и вторым моментами, откуда опять $\sg^4$~\cite{bendory_so3}, \srcref{SO3}{с.~3}; там же
+сказано, что равномерность --- это в точности обращение в нуль коэффициентов Фурье распределения на всех
+нетривиальных неприводимых представлениях, а у типичного распределения они обратимы. Наша роль здесь
+скромная: общая формула~\eqref{eq:price} воспроизводит обе степени как частные случаи $k=3$ и $k=2$, а
+теорема~\ref{thm:prony} даёт для совместного восстановления $(\theta,p)$ явный конечный набор
+локализованных моментов, пригодный для \emph{любого} сигнала.
+\end{remark}
+
+\section{Итоги}\label{sec:summary}
+
+\subsection{Что доказано}
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{9.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+утверждение & статус & где\\
+\midrule
+Средние окон --- преобразование Лапласа меры на орбите, формула~\eqref{eq:laplace} & \dok & лемма~\ref{lem:laplace}\\
+Сдвиг центра равносилен сдвигу распределения сдвигов & \dok & лемма~\ref{lem:shift}\\
+При равномерных сдвигах $\psi_\theta$ инвариантно по центру; области точно на орбите дают одно число & \dok & следствия~\ref{cor:inv},~\ref{cor:degen}\\
+Схема «область вокруг каждой точки орбиты» сводится к областям вокруг одного представителя & \dok & следствие~\ref{cor:local}\\
+Явный якобиан $\nabla_\theta\psi=\psi\,(\bar x-\theta)/\tau^2$ и оценка локализации & \dok & леммы~\ref{lem:jac},~\ref{lem:loc}\\
+Локальная идентифицируемость при $\delta\,s_{\min}(V)>2\sqrt J\kappa_\theta(\|\theta\|+\delta)$ & \dok & теорема~\ref{thm:local}\\
+Для циклических сдвигов хватает $M=d$ областей при $\hat u_\ell\ne0$ & \dok & следствие~\ref{cor:circ}\\
+$M+1$ центр на прямой определяет мультимножество проекций & \dok & теорема~\ref{thm:newton}\\
+Восстановление орбиты по проекциям на набор направлений & \dokpv & \cite[теоремы~2,~5]{proof}\\
+$V_{\rm opt}\succeq\cI(\theta)^{-1}$ с условием равенства & \dok & теорема~\ref{thm:info}\\
+То же утверждение в литературе & \izv & \cite{balanov}, \srcref{BG9}{с.~9}\\
+Оболочка окон плотна в $L^2(P_\theta)$; $V_{\rm opt}\to\cI^{-1}$ & \dok & теорема~\ref{thm:dense}, следствие~\ref{cor:limit}\\
+Нормированные области при $s=\sg$ дают функцию вклада точно, $J=M$ & \dok & теорема~\ref{thm:exact}\\
+GMoM по полиномиальным моментам эффективен при малом SNR & \izv & \cite{balanov}, \srcref{BG7}{с.~7}\\
+Цена при центре масштаба $\sg$: $n^*/\sg^{2k}\to4(k!)^2(1+\beta^2)^{2k}V_0/(C_0^2\Delta_k^2)$ & \dok & утверждение~\ref{utv:price}\\
+Цена при неподвижном центре: $n^*\asymp\sg^{\,d+4k}$ & \dok & утверждение~\ref{utv:fixed}\\
+Меньше $c\,\sg^{2k}$ наблюдений не хватает никакой процедуре & \izv & \cite{bandeira}, \srcref{B14}{с.~14}\\
+Для типичного сигнала циклической MRA $k=3$, то есть $\sg^6$ & \izv & \cite{bandeira} \srcref{B29}{с.~29}, \cite{perry} \srcref{PW8}{с.~8}\\
+$2M$ центров на прямой определяют и проекции, и веса (метод Прони) & \dok & теорема~\ref{thm:prony}\\
+При неравномерных сдвигах $k=2$, то есть $\sg^4$ & \izv\ + \dok & \cite{abbe_aperiodic} \srcref{AP1}{с.~1}, \cite{bendory_so3} \srcref{SO3}{с.~3}, следствие~\ref{cor:price4}\\
+Штраф темы 1.12 --- это штраф по средним из рукописи о смесях & \dok & утверждение~\ref{utv:pen}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Три вывода}
+
+\begin{enumerate}
+\item \textbf{Где ставить области.} Не в самих точках орбиты --- там все значения совпадают, --- а со
+смещением, орбита которого порождает всё пространство. Для циклических сдвигов это условие на спектр
+смещения: $\hat u_\ell\ne0$ при всех $\ell$. Тогда $M$ областей, по одной на точку орбиты, дают локальную
+идентифицируемость, и меньше $d$ областей не бывает в принципе.
+\item \textbf{Что считать по областям.} Не абсолютный вес области, а её долю в сумме весов по орбите.
+Только при этой нормировке набор из $M$ областей в точности воспроизводит функцию вклада и достигает
+границы Крамера--Рао; сырые веса дают её лишь в пределе по числу областей.
+\item \textbf{В каком режиме это работает.} Конструкция рассчитана на шум, меньший разрежённости орбиты.
+При фиксированной размерности и $\sg\to\infty$ неподвижные центры дают $\sg^{\,d+4k}$ вместо $\sg^{2k}$, и
+центр надо масштабировать как $\sg$. Информационный барьер по моментам локализация не обходит ни в одном из
+режимов.
+\end{enumerate}
+
+\subsection{Что не сделано}
+
+\begin{enumerate}
+\item Глобальная идентифицируемость именно для орбитальной расстановки центров: доказана локальная
+(теорема~\ref{thm:local}) и глобальная для центров на прямой (теоремы~\ref{thm:newton},~\ref{thm:prony}).
+Остаётся вопрос, хватает ли $M$ областей вокруг орбиты для глобального разделения.
+\item Скорость сходимости в следствии~\ref{cor:limit}: насколько быстро $V_{\rm opt}(J)$ приближается к
+$\cI(\theta)^{-1}$ при росте числа областей. Замкнутой оценки у нас нет.
+\item Неточный шаблон: теорема~\ref{thm:exact} требует $\theta_0$ на орбите. Поведение при
+$d_\cG(\theta_0,[\theta])>0$ разобрано в подробной версии (\dokpv, \cite[теорема~9]{proof}: потеря
+квадратична по ошибке шаблона), но в сочетании с нормировкой~\eqref{eq:normwin} это не выписано.
+\item Устойчивость метода Прони: теорема~\ref{thm:prony} точная, а ганкелевы системы плохо обусловлены;
+практическая процедура --- это оптимизация целевой функции~\eqref{eq:gmom}, а не прямое решение.
+\item Непрерывные группы. Все доказательства используют конечность $\cG$ (суммы по $m$). Для $SO(3)$
+аналогом должна быть мера на группе и её коэффициенты Фурье --- так устроена работа~\cite{bendory_so3}.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{topics} В.~Спокойный. \emph{Topics for students, autumn 2025}, тема 1.12 «Orbit recovery».
+  В проекте: \texttt{topics2025.pdf}.
+\bibitem{gmm} В.~Спокойный. \emph{Gaussian mixture model}. Рукопись, 2026. В проекте: \texttt{GMMmain.pdf}.
+\bibitem{bandeira} A.~S.~Bandeira, B.~Blum-Smith, J.~Kileel, J.~Niles-Weed, A.~Perry, A.~S.~Wein.
+  Estimation under group actions: recovering orbits from invariants. \emph{Appl.\ Comput.\ Harmon.\ Anal.}
+  66 (2023), 236--319; \href{https://arxiv.org/abs/1712.10163}{arXiv:1712.10163}.
+\bibitem{kb} A.~Katsevich, A.~S.~Bandeira. Likelihood maximization and moment matching in low SNR Gaussian
+  mixture models. \emph{Comm.\ Pure Appl.\ Math.} 76 (2023), 788--842;
+  \href{https://arxiv.org/abs/2006.15202}{arXiv:2006.15202}.
+\bibitem{perry} A.~Perry, J.~Weed, A.~S.~Bandeira, P.~Rigollet, A.~Singer. The sample complexity of
+  multireference alignment. \emph{SIAM J.\ Math.\ Data Sci.} 1 (2019), 497--517;
+  \href{https://arxiv.org/abs/1707.00943}{arXiv:1707.00943}.
+\bibitem{abbe_aperiodic} E.~Abbe, T.~Bendory, W.~Leeb, J.~M.~Pereira, N.~Sharon, A.~Singer. Multireference
+  alignment is easier with an aperiodic translation distribution. \emph{IEEE Trans.\ Inf.\ Theory} 65
+  (2019), 3565--3584; \href{https://arxiv.org/abs/1710.02793}{arXiv:1710.02793}.
+\bibitem{romanov} E.~Romanov, T.~Bendory, O.~Ordentlich. Multi-reference alignment in high dimensions:
+  sample complexity and phase transition. \emph{SIAM J.\ Math.\ Data Sci.} 3 (2021), 494--523;
+  \href{https://arxiv.org/abs/2007.11482}{arXiv:2007.11482}.
+\bibitem{balanov} A.~Balanov, T.~Bendory, D.~Edidin. The generalized method of moments is (almost)
+  statistically efficient in low-SNR Gaussian latent-variable models.
+  \href{https://arxiv.org/abs/2605.30095}{arXiv:2605.30095} (2026).
+\bibitem{bendory_so3} T.~Bendory, D.~Edidin, I.~Katz, S.~Kreymer, N.~Sharon. Provable orbit recovery over
+  $SO(3)$ from the non-uniform second moment.
+  \href{https://arxiv.org/abs/2602.20590}{arXiv:2602.20590} (2026).
+\bibitem{hansen} L.~P.~Hansen. Large sample properties of generalized method of moments estimators.
+  \emph{Econometrica} 50 (1982), 1029--1054.
+\bibitem{proof} Подробная версия наших результатов: \texttt{localized\_first\_order\_proof.pdf}
+  (в папке \texttt{materials/}).
+\end{thebibliography}
+
+\ifsources
+\clearpage
+\section*{Приложение. Страницы материалов}
+\addcontentsline{toc}{section}{Приложение. Страницы материалов}
+Ниже --- страницы статей, на которые ссылаются доказательства; цитируемое место обведено красной рамкой.
+Ссылки «с.~N» в тексте ведут сюда.
+\srcpage{T17}{src/T17_topics2025_p17.png}{\texttt{topics2025.pdf}, с.~17: модель, метрика $d_\cG$, средние тест-функций, Предположение~1 (Assumption~1), функционал $L(\theta,z)$.}
+\srcpage{T18}{src/T18_topics2025_p18.png}{\texttt{topics2025.pdf}, с.~18: множество минимумов функционала и штраф $\mathrm{pen}(\theta)$.}
+\srcpage{G3}{src/G3_GMMmain_p3.png}{\texttt{GMMmain.pdf}, с.~3: раздел~1.2, схема обобщённого метода моментов и наблюдаемые $Z_j$.}
+\srcpage{G4}{src/G4_GMMmain_p4.png}{\texttt{GMMmain.pdf}, с.~4: локализованные линейные тест-функции; лемма~1.1, формулы (1.3) и (1.4).}
+\srcpage{G5}{src/G5_GMMmain_p5.png}{\texttt{GMMmain.pdf}, с.~5: статистики $C_j$, $Z_j$, формула (1.7).}
+\srcpage{G6}{src/G6_GMMmain_p6.png}{\texttt{GMMmain.pdf}, с.~6: целевые функции $L_0$, $L_1$, формула (1.8) и штрафы $\mathrm{pen}(\mu)$, $\mathrm{pen}(m)$.}
+\srcpage{G7}{src/G7_GMMmain_p7.png}{\texttt{GMMmain.pdf}, с.~7: раздел~2.1, формулировка без размерности: $\nu$, $\nu_1$, веса $w_{j,k}$, формулы (2.1)--(2.4).}
+\srcpage{B14}{src/B14_1712_10163v4_p14.png}{\texttt{1712.10163v4.pdf}, с.~14: теорема~2.16 (меньше $c_d\sg^{2d}$ наблюдений не хватает).}
+\srcpage{B29}{src/B29_1712_10163v4_p29.png}{\texttt{1712.10163v4.pdf}, с.~29: теорема~4.1 (для конечной абелевой группы инварианты степени $\le3$ разделяют типичные орбиты).}
+\srcpage{PW8}{src/PW8_perry2019_sample_complexity_p8.png}{\texttt{perry2019\_sample\_complexity.pdf}, с.~8: теорема~1 (для типичного сигнала $n\le C\sg^6\eps^{-2}$ недостаточно никакой оценке).}
+\srcpage{BG7}{src/BG7_balanov2026_gmom_p7.png}{\texttt{balanov2026\_gmom.pdf}, с.~7: теорема~1.1 --- при малом SNR оптимально взвешенный GMoM имеет ту же ведущую асимптотическую ковариацию, что и максимальное правдоподобие.}
+\srcpage{BG9}{src/BG9_balanov2026_gmom_p9.png}{\texttt{balanov2026\_gmom.pdf}, с.~9: теорема~1.2 (слоистая геометрия низкого SNR); формулировка классической оптимальности веса $W=\Sigma^{-1}$ внутри выбранного семейства моментов; и условие равенства с границей Крамера--Рао --- функция вклада должна лежать в замкнутой линейной оболочке выбранных моментных функций.}
+\srcpage{AP1}{src/AP1_abbe2019_aperiodic_p1.png}{\texttt{abbe2019\_aperiodic.pdf}, с.~1: при равномерном распределении сдвигов сложность $\omega(1/\mathrm{SNR}^3)$, при апериодическом --- $\omega(1/\mathrm{SNR}^2)$.}
+\srcpage{SO3}{src/SO3_bendory2026_so3_p3.png}{\texttt{bendory2026\_so3.pdf}, с.~3: орбита сигнала и распределение поворотов определяются вторым моментом, откуда сложность $\sg^4$.}
+\fi
+
+\end{document}

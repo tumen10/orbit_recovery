@@ -1,0 +1,25 @@
+задач: 2100 (готово 0)
+CRB готова
+/Users/mac/.claude-science/conda/envs/python/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+задач: 1940 (готово 80)
+100/1940 за 1467 с
+200/1940 за 1537 с
+300/1940 за 1677 с
+400/1940 за 1947 с
+500/1940 за 2544 с
+600/1940 за 3580 с
+700/1940 за 4492 с
+800/1940 за 4545 с
+900/1940 за 4578 с
+1000/1940 за 4617 с
+1100/1940 за 4639 с
+1200/1940 за 4644 с
+1300/1940 за 4654 с
+1400/1940 за 4678 с
+1500/1940 за 4750 с
+1600/1940 за 4868 с
+1700/1940 за 5069 с
+1800/1940 за 5142 с
+1900/1940 за 5144 с
+готово за 5152 с
