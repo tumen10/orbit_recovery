@@ -20,13 +20,11 @@ class FiniteGroup:
     При создании проверяются ортогональность, попарная различность и замкнутость
     относительно умножения, так что mats действительно задаёт группу, а равномерная
     мера на списке --- нормированную меру Хаара mu({g_h}) = 1/M.
-    kind = "rot2d" отмечает группу C_M поворотов плоскости на 2 pi h / M:
-    для неё известны канонический представитель орбиты и координаты (r, phi).
     """
 
-    def __init__(self, mats, name="", kind="generic", M_rot=None, tol=1e-10):
+    def __init__(self, mats, name="", tol=1e-10):
         G = np.array(mats, dtype=float)
-        if G.ndim != 3 or G.shape[1] != G.shape[2]:
+        if G.ndim != 3 or G.shape[1] != G.shape[2] or not G.size or not np.isfinite(G).all():
             raise ValueError("mats: массив формы (M, d, d)")
         M, d, _ = G.shape
         I = np.eye(d)
@@ -46,7 +44,7 @@ class FiniteGroup:
             if np.any(dd.min(axis=1) > 1e-8):
                 raise ValueError("список не замкнут относительно умножения")
         self.mats, self.M, self.d = G, M, d
-        self.name, self.kind, self.M_rot = name, kind, M_rot
+        self.name = name
         self.identity = int(ident[0])
 
     def apply(self, x):
@@ -54,26 +52,13 @@ class FiniteGroup:
         return self.mats @ np.asarray(x, float)
 
     def __repr__(self):
-        return f"FiniteGroup({self.name or self.kind}, M={self.M}, d={self.d})"
-
-
-def rotations_2d(M):
-    """C_M: повороты плоскости на 2 pi h / M, h = 0..M-1."""
-    return FiniteGroup([rot(2 * np.pi * h / M) for h in range(M)], name=f"C{M} в R^2",
-                       kind="rot2d", M_rot=M)
+        return f"FiniteGroup({self.name or "finite"}, M={self.M}, d={self.d})"
 
 
 def cyclic_shifts(d):
     """Группа, порождённая правым циклическим сдвигом S(x_1..x_d) = (x_d, x_1, ..., x_{d-1})."""
     S = np.roll(np.eye(d), 1, axis=0)
     return FiniteGroup([np.linalg.matrix_power(S, h) for h in range(d)], name=f"Z{d} (сдвиги)")
-
-
-def dihedral_2d(M):
-    """D_M: M поворотов и M отражений плоскости."""
-    F = np.diag([1.0, -1.0])
-    mats = [rot(2 * np.pi * h / M) for h in range(M)] + [rot(2 * np.pi * h / M) @ F for h in range(M)]
-    return FiniteGroup(mats, name=f"D{M} в R^2")
 
 
 class SO2Action:

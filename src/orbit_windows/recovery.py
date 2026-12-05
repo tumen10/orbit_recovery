@@ -1,17 +1,18 @@
 """Одношаговая подгонка по гауссовым окнам для ортогональных действий."""
 
+from types import SimpleNamespace
+
 import numpy as np
 
-from .fit import Criterion
+from .fit import Criterion, solve_damped_least_squares
 from .groups import FiniteGroup, SO2Action
 from .model import ExactSO2Model, SumModel
 from .orbit import Orbit
-from .procedures import Result, _run_starts
 from .windows import initial_radius, log_Z_external, width_rule
 
 
-def recover(Y, group, sigma, *, centers=None, J=None, s=None, K=10, rng=0, N=64, record=False):
-    """Подгонка с равными весами для FiniteGroup, SO2Action или пары (узлы, веса).
+def recover(Y, group, sigma, *, centers=None, J=None, s=None, K=10, rng=0, N=64, W=None, record=False):
+    """Подгонка с фиксированным W (по умолчанию I) для FiniteGroup, SO2Action или пары (узлы, веса).
 
     Y — массив (n, d). Внешние центры (J, d) задаются независимо от Y.
     Иначе J строк отбираются без возвращения. s — число или массив из J ширин.
@@ -63,14 +64,15 @@ def recover(Y, group, sigma, *, centers=None, J=None, s=None, K=10, rng=0, N=64,
                     or not np.allclose(nodes.swapaxes(1, 2) @ nodes, np.eye(d), atol=1e-9, rtol=1e-9)):
                 raise ValueError("expected orthogonal nodes and positive normalized weights")
         model = SumModel(nodes, w, B, widths, sigma)
-    crit = Criterion(model, logZ)
+    crit = Criterion(model, logZ, W=W)
     v = gen.standard_normal((K, d))
     starts = radius * v / np.linalg.norm(v, axis=1, keepdims=True)
     bound = 10 * (radius + np.linalg.norm(B, axis=1).max() + np.sqrt(model.tau2.max()))
-    runs, best = _run_starts(crit, starts, bound, record)
+    runs = [solve_damped_least_squares(crit, start, bound, record=record) for start in starts]
+    best = int(np.argmin([run["Q"] for run in runs]))
     run = runs[best]
     x = run["x"]
-    return Result(x_hat=x, orbit=Orbit(group, x) if known else None, Q=run["Q"],
+    return SimpleNamespace(x_hat=x, orbit=Orbit(group, x) if known else None, Q=run["Q"],
                   status=run["status"], runs=runs, best=best, starts=starts,
                   model=model, B=B, logZ=logZ, J=len(B), s=float(widths[0]) if np.ptp(widths)==0 else widths,
                   fit_indices=np.flatnonzero(keep), crit=crit, r_hat=radius, R_max=bound)

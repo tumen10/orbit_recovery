@@ -1,39 +1,7 @@
-# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
-.ruff_cache/
+.venv/
 build/
 dist/
-.venv/
-
-# OS / editor
-.DS_Store
-.idea/
-.vscode/
-
-# Third-party material: cited papers and rendered source pages are NOT redistributed
-paper/materials/
-paper/src/
-
-# LaTeX build products (PDFs are reproducible; attach them to a GitHub release instead)
-*.aux
-*.log
-*.out
-*.toc
-*.bbl
-*.blg
-*.fls
-*.fdb_latexmk
-*.synctex.gz
-paper/*.pdf
-paper/notes/*.pdf
-
-# Scratch output of the experiment scripts
-experiments/quick/
-experiments/__pycache__/
-
-# orbit_windows document: implementation.pdf is kept in the repo on purpose (it is the reference for the code)
-!windows/doc/implementation.pdf
-windows/doc/*.aux

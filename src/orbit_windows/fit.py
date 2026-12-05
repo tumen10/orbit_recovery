@@ -1,57 +1,46 @@
-"""Критерий и метод Левенберга--Марквардта (§5.3).
+"""Критерий и демпфированная подгонка по § 5.3."""
 
-Критерий с весом W = I, нормированный на число окон:
-    Q(x) = (1/J) sum_j (Z_j - psi_j(x))^2,     r(x) = (Z - psi(x)) / sqrt(J),   H(x) = -J_psi(x)/sqrt(J).
-Для устойчивости к очень малым средним Z и psi делятся на e^zeta, zeta = max_j log Z_j (§5.2);
-Q возвращается в исходном масштабе.
-
-Шаг LM: (A + lam D) delta = -q, A = H^T H, q = H^T r, pred = delta^T (lam D delta - q)   (16).
-Правила (как в документе): lam_0 = 1e-3; D_aa = max(m_a, 1e-12 max(max_b m_b, 1e-300)), m_a ---
-наибольшее A_aa на стартовой и принятых точках; шаг вне шара радиуса R_max отвергается;
-при kappa = (||r||^2 - ||r_new||^2)/pred > 0 шаг принимается, lam *= max(1/3, 1 - (2 kappa - 1)^3);
-при отказе lam *= nu, nu = 2, 4, 8, ... (сброс до 2 после принятого шага).
-
-Статусы остановки:
-  "linear_converged"  ||H delta_0||^2 <= 1e-12 max(||r||^2, 1e-300): линейная модель не обещает уменьшения;
-  "small_step"        ||delta|| <= 1e-10 (||x_new|| + 1e-10) после принятого шага;
-  "max_steps"         200 принятых шагов;
-  "damping_overflow"  lam >= 1e20 без принятого шага (нет направления уменьшения в шаре).
-"""
 import numpy as np
 
 
 class Criterion:
-    """Q(x) = (1/J) sum_j c_j^2 (Z_j - psi_j(x))^2  (c_j = 1 при W = I).
+    """Q(x) = (Z - psi(x))^T W (Z - psi(x)). По умолчанию W = I."""
 
-    logc --- логарифмы множителей c_j (None: все c_j = 1). Второй шаг метода использует
-    c_j = 1/psi_j(x_1), x_1 --- оценка первого шага (вес 1/psi^2, см. документ).
-    Для устойчивости к очень малым средним всё делится на e^zeta, zeta = max_j (log Z_j + log c_j).
-    """
-
-    def __init__(self, model, logZ, logc=None):
+    def __init__(self, model, log_z, W=None):
         self.model = model
-        self.logZ = np.asarray(logZ, float)
-        self.J = len(self.logZ)
-        self.logc = np.zeros(self.J) if logc is None else np.asarray(logc, float)
-        self.zeta = float(np.max(self.logZ + self.logc))
-        self.Zt = np.exp(self.logZ + self.logc - self.zeta)
+        self.log_z = np.asarray(log_z, float)
+        self.zeta = float(np.max(self.log_z))
+        self.z_scaled = np.exp(self.log_z - self.zeta)
+        self.factor = None
+        if W is not None:
+            W = np.asarray(W, float)
+            j = len(self.log_z)
+            if W.shape != (j, j) or not np.isfinite(W).all() or not np.allclose(W, W.T):
+                raise ValueError("W must be a finite symmetric matrix of shape (J,J)")
+            try:
+                self.factor = np.linalg.cholesky(W).T
+            except np.linalg.LinAlgError as err:
+                raise ValueError("W must be positive definite") from err
 
     def residual_jac(self, x):
-        lp, g = self.model.logpsi_grad(x)
-        pt = np.exp(lp + self.logc - self.zeta)
-        r = (self.Zt - pt) / np.sqrt(self.J)
-        H = -(pt[:, None] * g) / np.sqrt(self.J)
-        return r, H
+        log_psi, grad_log_psi = self.model.logpsi_grad(x)
+        psi_scaled = np.exp(log_psi - self.zeta)
+        residual = self.z_scaled - psi_scaled
+        jacobian = -psi_scaled[:, None] * grad_log_psi
+        if self.factor is not None:
+            residual = self.factor @ residual
+            jacobian = self.factor @ jacobian
+        return residual, jacobian
 
     def value(self, x):
-        r, _ = self.residual_jac(x)
-        return float(r @ r) * np.exp(2 * self.zeta)
+        residual, _ = self.residual_jac(x)
+        return float(residual @ residual) * self.scale()
 
     def scale(self):
         return np.exp(2 * self.zeta)
 
 
-def levenberg_marquardt(crit, x0, R_max, lam0=1e-3, max_steps=200, lam_max=1e20, record=False):
+def solve_damped_least_squares(crit, x0, R_max, lam0=1e-3, max_steps=200, lam_max=1e20, record=False):
     x = np.asarray(x0, float).copy()
     r, H = crit.residual_jac(x)
     Q = float(r @ r)

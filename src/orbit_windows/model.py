@@ -86,19 +86,6 @@ class ExactSO2Model:
         return p, p[:, None] * g
 
 
-def psi_rot2d_series(x, b, s, sigma, M, kmax=40):
-    """C_M в R^2 через ряд Якоби--Ангера (документ, утверждение о рядах):
-    psi = A exp(-(r^2 + a^2)/(2 tau^2)) [ I_0(t) + 2 sum_{k>=1} I_{kM}(t) cos(kM(phi - beta)) ],
-    t = r a / tau^2, (r, phi) и (a, beta) --- полярные координаты x и b."""
-    x, b = np.asarray(x, float), np.asarray(b, float)
-    tau2 = sigma ** 2 + s ** 2
-    r, a = np.linalg.norm(x), np.linalg.norm(b)
-    phi, beta = np.arctan2(x[1], x[0]), np.arctan2(b[1], b[0])
-    t = r * a / tau2
-    ser = ive(0, t) + 2 * sum(ive(k * M, t) * np.cos(k * M * (phi - beta)) for k in range(1, kmax + 1))
-    return (s * s / tau2) * np.exp(-(r - a) ** 2 / (2 * tau2)) * ser
-
-
 def window_variance(model_sq, model, x):
     """V_jj(x) = Var_x phi_j(Y) = psi(x; b_j, s_j/sqrt 2) - psi_j(x)^2 (phi^2 --- окно ширины s/sqrt 2)."""
     return model_sq.psi(x) - model.psi(x) ** 2

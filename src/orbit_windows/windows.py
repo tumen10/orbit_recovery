@@ -9,10 +9,7 @@
 
 Окна: phi(y; b, s) = exp(-||y - b||^2 / (2 s^2))  (формула (3)).
 
-Центры --- все наблюдения: b_j = Y_j, j = 1..n. Среднее j-го окна считается по ОСТАЛЬНЫМ наблюдениям:
-    Z_j = (1/(n-1)) sum_{i != j} phi(Y_i; Y_j, s).
-Тогда условно на Y_j слагаемые независимы от центра и E[Z_j | Y_j] = psi(theta; Y_j, s) точно.
-Если включить i = j, слагаемое phi(Y_j; Y_j, s) = 1 даёт смещение (1 - psi_j)/n.
+Вычисляем средние по строкам, отведённым для подгонки.
 """
 import numpy as np
 from scipy.special import logsumexp
@@ -52,21 +49,6 @@ def width_rule(d, sigma):
 
 def _sqdist(A, B):
     return np.maximum((A * A).sum(1)[:, None] + (B * B).sum(1)[None, :] - 2 * A @ B.T, 0.0)
-
-
-def log_Z_all_points(Y, s, block=1024):
-    """log Z_j для центров b_j = Y_j со средним по i != j. Стоимость O(n^2 d), память O(block * n)."""
-    Y = np.asarray(Y, float)
-    n = len(Y)
-    if n < 2:
-        raise ValueError("нужно n >= 2")
-    out = np.empty(n)
-    for a in range(0, n, block):
-        b = min(n, a + block)
-        E = -_sqdist(Y[a:b], Y) / (2 * s * s)
-        E[np.arange(b - a), np.arange(a, b)] = -np.inf        # исключаем своё наблюдение
-        out[a:b] = logsumexp(E, axis=1) - np.log(n - 1)
-    return out
 
 
 def log_Z_external(Y, B, s, block=1024):
