@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.9%2B-245481) ![NumPy и SciPy](https://img.shields.io/badge/NumPy_%2B_SciPy-CPU-08776e) [![MIT](https://img.shields.io/badge/License-MIT-146c60)](LICENSE)
 
-[**Открыть пример со сдвигами →**](examples/README.md) · [Интерактивная версия](docs/demo.md) · [Параметры метода](docs/recovery.md) · [Эксперименты](docs/research.md)
+[**Открыть пример со сдвигами →**](https://tumen10.github.io/orbit_recovery/) · [Параметры метода](docs/recovery.md) · [Эксперименты](docs/research.md)
 
 ## Что восстанавливает метод
 
