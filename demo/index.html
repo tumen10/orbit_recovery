@@ -2,28 +2,108 @@
 <title>Циклический сдвиг · Orbit Recovery</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#142e42;font:16px/1.5 system-ui,sans-serif}main{max-width:1030px;margin:auto;padding:32px 18px}header,.line,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:700;letter-spacing:.08em;color:#136960}h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.04em;line-height:1.1;margin:28px 0 10px}h2{font-size:20px;margin:0 0 14px}p{margin:8px 0 18px;color:#486174}section{background:white;border:1px solid #dbe4ea;border-radius:18px;padding:22px;margin:16px 0}button,select{font:inherit;border:1px solid #bbced8;border-radius:9px;padding:8px 12px;color:inherit;background:white;cursor:pointer}button:hover,button[aria-pressed=true]{background:#114e56;color:white}label{font-size:14px}select{margin-left:6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}.vec{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:16px 0}.vec span{background:#eef4f7;border-radius:9px;text-align:center;padding:14px 0;font:600 clamp(13px,2vw,19px) monospace}.vec .peak{background:#12675f;color:white}.vec .one{background:#b4e2d6}.num{font-variant-numeric:tabular-nums;color:#0c6a61}small{color:#52697a}.bar{display:grid;grid-template-columns:32px 1fr 74px;align-items:center;width:100%;border:0;padding:6px;text-align:left;font-size:14px}.bar:hover,.bar[aria-pressed=true]{background:#eaf1f5;color:#123}.track{position:relative;height:12px;margin-right:18px;background:#e0eaf0;border-radius:3px}.fill{height:100%;background:#237a93;border-radius:3px}.dot{position:absolute;top:-3px;width:4px;height:18px;background:#d55f2b}.detail{background:#f2f6f8;padding:14px;border-radius:10px;margin-top:12px;font-variant-numeric:tabular-nums}@media(max-width:700px){.grid{grid-template-columns:1fr}section{padding:15px}.controls{justify-content:flex-start}}
+
+.legend{display:flex;gap:8px 22px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:#486174}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:12px;height:9px;border-radius:2px;background:#237a93}
+.legend .marker{width:4px;height:13px;background:#d55f2b}
+.axis{display:grid;grid-template-columns:32px 1fr 74px;align-items:center;padding:0 6px 4px;font-size:12px;color:#52697a}
+.ticks{display:flex;justify-content:space-between;margin-right:18px;font-variant-numeric:tabular-nums}
+.track{background:repeating-linear-gradient(to right,#bed0db 0 1px,transparent 1px 25%),#e0eaf0}
+.fill{display:block;width:var(--observed);background:#237a93}
+.dot{left:var(--fitted)}
+.caption{margin:6px 0 14px;font-size:14px}
+.controls{margin-bottom:6px}
+details{color:#486174;font-size:14px}
+summary{cursor:pointer}
+:focus-visible{outline:2px solid #136960;outline-offset:3px}
+@media(max-width:420px){.axis,.bar{grid-template-columns:23px 1fr 65px}.track,.ticks{margin-right:9px}}
 </style>
-<main><header>ORBIT RECOVERY <small>ДЕМОНСТРАЦИЯ · 01</small></header>
-<h1>Один сдвиг, четыре положения</h1><p>Сигнал (3, 1, 0, 0) сдвигается вправо на случайное число позиций. Затем к каждой координате добавляется гауссов шум.</p>
+<main><header>ORBIT RECOVERY</header>
+<h1>Восстановление сигнала по циклическим сдвигам</h1><p>Сигнал (3, 1, 0, 0) сдвигается вправо на случайное число позиций. Затем к каждой координате добавляется гауссов шум.</p>
 <section class="controls"><label>Наблюдения n<select id="n"><option>200</option><option selected>2000</option><option>10000</option></select></label><label>Шум σ<select id="sigma"><option value=".25">0,25</option><option value=".5" selected>0,5</option><option>1</option><option value="1.5">1,5</option></select></label><button id="reset">Исходный пример</button></section>
-<div class="grid"><section><h2>Точки орбиты</h2><div id="powers" class="line"></div><div class="vec" id="point"></div><small>Выберите степень сдвига S. После четырёх шагов сигнал возвращается в начало.</small></section>
+<p class="caption">Для каждой пары n и σ показан один заранее рассчитанный запуск.</p>
+<div class="grid"><section><h2>Точки орбиты</h2><div id="powers" class="line"></div><div class="vec" id="point"></div><small>Выберите сдвиг, чтобы посмотреть одну из четырёх точек орбиты.</small></section>
 <section><h2>Восстановленный сигнал</h2><div class="line">Ошибка по орбите <strong class="num" id="err"></strong></div><div id="estimate" class="vec"></div><small id="nearest"></small></section></div>
-<section><h2>Девять гауссовых окон</h2><p>Синяя полоса показывает среднее по выборке, оранжевая отметка — прогноз модели. Выберите строку для сравнения.</p><div id="bars"></div><div id="detail" class="detail" aria-live="polite"></div></section>
-<small>12 заранее рассчитанных запусков Python · один запуск на каждую пару n и σ · ширина 1 · 10 стартов · равные веса. Переключение сдвига меняет только показанную точку орбиты. Истинный сигнал нужен для проверки.</small></main>
+<section><h2>Девять гауссовых окон</h2><div class="legend"><span><i aria-hidden="true"></i>По выборке</span><span><i class="marker" aria-hidden="true"></i>По найденному сигналу</span></div>
+<div class="axis"><span></span><div class="ticks" id="ticks" aria-label="Шкала средних"></div><span></span></div>
+<div id="bars"></div><div id="detail" class="detail" aria-live="polite"></div></section>
+<details><summary>Параметры эксперимента</summary><p>Девять фиксированных центров, ширина окна 1, равные веса и 10 стартов. Ошибка по орбите — расстояние от оценки до ближайшего сдвига исходного сигнала. Исходный сигнал используется для генерации и проверки.</p></details></main>
 <script>
 const data=/*DATA*/{"points": [[3.0, 1.0, 0.0, 0.0], [0.0, 3.0, 1.0, 0.0], [0.0, 0.0, 3.0, 1.0], [1.0, 0.0, 0.0, 3.0]], "centers": [[2.0, 0.0, 0.0, 0.0], [1.2, 1.6, 0.1, 0.2], [-0.2, 2.6, 0.6, 0.4], [0.1, 0.7, 2.4, 0.5], [0.3, -0.2, 0.9, 2.7], [0.9, 0.4, -0.4, 0.5], [-0.5, 0.7, 1.5, 0.2], [0.8, 0.4, 1.1, -0.4], [0.1, 1.1, 0.7, 1.8]], "rows": [{"n": 200, "sigma": 0.25, "x": [3.0575458176051953, 0.8929456148828431, 0.058765794710693015, 0.0006892204901426499], "error": 0.13500391160824304, "z": [0.0889873030790483, 0.06763178584936018, 0.18310784393719975, 0.13427270655317095, 0.12692318176101175, 0.0333210176470301, 0.05129100459047593, 0.025159086484645845, 0.05294744256786729], "psi": [0.0918800316430773, 0.06630691836333956, 0.1799875443325631, 0.13907950551280154, 0.12226031865864091, 0.029504144973415868, 0.05143043590518703, 0.027561508331597668, 0.05275443831257474], "truth": [0.08901611841260008, 0.07181552381626126, 0.17447377025531807, 0.13847365458915295, 0.11983340339555565, 0.03212110700794923, 0.055128268810795696, 0.027888284378846627, 0.051310633457776804], "status": "linear_converged"}, {"n": 200, "sigma": 0.5, "x": [0.06421313381260693, -0.05261637270534705, 3.0841748772906556, 0.7632011884321288], "error": 0.2646712987038014, "z": [0.08126261859991128, 0.06162013183321977, 0.14046908526366603, 0.10451834026710229, 0.1030306792028824, 0.03949941839741677, 0.04713652584324113, 0.026942547569667904, 0.054792353360283715], "psi": [0.08206289508488115, 0.06078959163511209, 0.1381904396024359, 0.1091795462859712, 0.09907380144474223, 0.03249327356728022, 0.04978246810725721, 0.03256308536566018, 0.05306093409041046], "truth": [0.07600645287022748, 0.06970010167610557, 0.13199003077937524, 0.11183078867240474, 0.09882466344345878, 0.03582281514494632, 0.054397096111435256, 0.032713004335202404, 0.05328525595821536], "status": "linear_converged"}, {"n": 200, "sigma": 1.0, "x": [0.12902535670046386, -0.25601487630945896, 3.0176540670438436, 0.6448500751737872], "error": 0.4567650323204291, "z": [0.052674626950525584, 0.046484235394592024, 0.07124197009459408, 0.05527666431251423, 0.05067021696369488, 0.04173006741666005, 0.0404522994442335, 0.03165475156733859, 0.04724341613981757], "psi": [0.05055009675783348, 0.04804736296396504, 0.06371818149526329, 0.05568986024491854, 0.04987403921155998, 0.037062234675461804, 0.04179946240385919, 0.03900080765067775, 0.046829725526499014], "truth": [0.0468131515738231, 0.05367208792407548, 0.060947228150403994, 0.06081955502781782, 0.05515963329713331, 0.037162692962688836, 0.04391274630031491, 0.036667052561040275, 0.047737454004724275], "status": "linear_converged"}, {"n": 200, "sigma": 1.5, "x": [0.37887223200754366, -0.33241204473533864, 2.9037930276572568, 0.6839017056246752], "error": 0.6026739158996792, "z": [0.029895400281941525, 0.032658565526118476, 0.041147513616280856, 0.03058794032928641, 0.028539079829190905, 0.029788005584241935, 0.030066613116829177, 0.029949711198753504, 0.03335365624760146], "psi": [0.029944378926054685, 0.03373474225736387, 0.03192855458108545, 0.03216735819396977, 0.028003962616159672, 0.029798985231871404, 0.029512881951753098, 0.03142696763978386, 0.034839209855176995], "truth": [0.027974595442104188, 0.0337282930942944, 0.030382786981967686, 0.03300036398380632, 0.029889147477277687, 0.027838817759365104, 0.02897398311239107, 0.028100686966859998, 0.03254418989396595], "status": "linear_converged"}, {"n": 2000, "sigma": 0.25, "x": [-0.022630407155939822, 0.025026901032530732, 2.997154364468637, 0.9950555667502273], "error": 0.03422025957053091, "z": [0.09007938068966309, 0.07289224387463547, 0.17210884361412718, 0.1404822592235869, 0.12312132765589838, 0.03284263456117181, 0.055657342775380626, 0.028609905462083324, 0.05166753044658508], "psi": [0.08961912973721377, 0.0729029513918004, 0.172636030271818, 0.14078076726470573, 0.12306392092052984, 0.03261428667032012, 0.056363582182272956, 0.02790702887550216, 0.05128293497871807], "truth": [0.08901611841260008, 0.07181552381626126, 0.17447377025531807, 0.13847365458915295, 0.11983340339555565, 0.03212110700794923, 0.055128268810795696, 0.027888284378846627, 0.051310633457776804], "status": "linear_converged"}, {"n": 2000, "sigma": 0.5, "x": [0.030102855485211747, 2.9889292341718847, 0.9958045380938578, -0.023586094089480092], "error": 0.04003310504305413, "z": [0.07673565678125444, 0.07157288244980324, 0.13108494300489842, 0.11478824404329369, 0.10144278983029244, 0.037042374269609, 0.055368990221769825, 0.034498793177501645, 0.052990746975151985], "psi": [0.07695278674863186, 0.07152561534372827, 0.13103729433788527, 0.11415873065873006, 0.1015847514039933, 0.03684118204151206, 0.056077909607629255, 0.03323079327618888, 0.05390488531652927], "truth": [0.07600645287022748, 0.06970010167610557, 0.13199003077937524, 0.11183078867240474, 0.09882466344345878, 0.03582281514494632, 0.054397096111435256, 0.032713004335202404, 0.05328525595821536], "status": "linear_converged"}, {"n": 2000, "sigma": 1.0, "x": [1.0321262925044565, -0.03919683829145252, -0.026758726605287844, 2.945600468895557], "error": 0.07901790452832826, "z": [0.04723869296472068, 0.05667272579069761, 0.062163604654563824, 0.062105215948923514, 0.05559414986042203, 0.03852080907535619, 0.04453971717551891, 0.03980922836091922, 0.04604668748887756], "psi": [0.047814302194435346, 0.05532606803965441, 0.06108922541370751, 0.06136499542836166, 0.055433611000272894, 0.03905807064876856, 0.045818317636421683, 0.03797600093487007, 0.04824410747203041], "truth": [0.0468131515738231, 0.05367208792407548, 0.060947228150403994, 0.06081955502781782, 0.05515963329713331, 0.037162692962688836, 0.04391274630031491, 0.036667052561040275, 0.047737454004724275], "status": "linear_converged"}, {"n": 2000, "sigma": 1.5, "x": [-0.09445248790607395, 2.9447973108071044, 0.8498782208703517, 0.018140718370704335], "error": 0.18663934097030724, "z": [0.028943922451253032, 0.035259031298710594, 0.033288870798834774, 0.03356527773387853, 0.030253533017013202, 0.02812349123847565, 0.029613882946164873, 0.03159501366191664, 0.030826464417167534], "psi": [0.029399092578772407, 0.03427292825413258, 0.031073340991399495, 0.03312278082083221, 0.029816838233225586, 0.029454490095310065, 0.03012510191972158, 0.029746035229619376, 0.033199594194514646], "truth": [0.027974595442104188, 0.0337282930942944, 0.030382786981967686, 0.03300036398380632, 0.029889147477277687, 0.027838817759365104, 0.02897398311239107, 0.028100686966859998, 0.03254418989396595], "status": "linear_converged"}, {"n": 10000, "sigma": 0.25, "x": [0.003762598987898696, -0.01966591694860167, 2.995011856223848, 0.9980485388801622], "error": 0.020726678928541253, "z": [0.0896745180915153, 0.07200408128464261, 0.1759441729812065, 0.13765072937820633, 0.11807474278146751, 0.03199858918670576, 0.054922319162061126, 0.028109030353029987, 0.05071537265731501], "psi": [0.08958959547602555, 0.07158733777480486, 0.17577061986275658, 0.13733058416316216, 0.11823998897615431, 0.032336646075313884, 0.05515336746536356, 0.02816295511932105, 0.051263752497272934], "truth": [0.08901611841260008, 0.07181552381626126, 0.17447377025531807, 0.13847365458915295, 0.11983340339555565, 0.03212110700794923, 0.055128268810795696, 0.027888284378846627, 0.051310633457776804], "status": "linear_converged"}, {"n": 10000, "sigma": 0.5, "x": [0.998901773335434, -0.0009371381550045565, -0.027486881444736846, 2.9936160903083193], "error": 0.02825539389633212, "z": [0.07656692964585776, 0.06963001306218204, 0.13276292837399706, 0.11069105120443767, 0.09730728474104981, 0.035822305168265026, 0.05412492724112059, 0.03330057554926693, 0.0525236578661745], "psi": [0.07644883835881389, 0.06930432475852824, 0.13275877927627283, 0.1106088427172349, 0.09733080114160259, 0.036060931434302106, 0.05446836638056322, 0.03291417536405504, 0.0528758609336073], "truth": [0.07600645287022748, 0.06970010167610557, 0.13199003077937524, 0.11183078867240474, 0.09882466344345878, 0.03582281514494632, 0.054397096111435256, 0.032713004335202404, 0.05328525595821536], "status": "linear_converged"}, {"n": 10000, "sigma": 1.0, "x": [-0.09294902196861012, 2.968276765530693, 1.0001670053374718, -0.005475740981979219], "error": 0.09836613197742537, "z": [0.0481700870342883, 0.05400820349929553, 0.06111064101592379, 0.05987822135449141, 0.053561912556082884, 0.038151616200673096, 0.043616598776188474, 0.03738666468528336, 0.04697326368117808], "psi": [0.04754848432832986, 0.05338955089858987, 0.061483250769250944, 0.0597470953155264, 0.0538235093509966, 0.03804553760622639, 0.04450681693855633, 0.03737289712931962, 0.04719795117467333], "truth": [0.0468131515738231, 0.05367208792407548, 0.060947228150403994, 0.06081955502781782, 0.05515963329713331, 0.037162692962688836, 0.04391274630031491, 0.036667052561040275, 0.047737454004724275], "status": "linear_converged"}, {"n": 10000, "sigma": 1.5, "x": [1.0758987316547322, 0.0035297331791936492, -0.23219196258806793, 2.8879333645706597], "error": 0.2687845135979094, "z": [0.02924592054195712, 0.03446535098027438, 0.03045539116241844, 0.033013199852382026, 0.02857973283638685, 0.0291353933438274, 0.029307754925506583, 0.0286012655378513, 0.03207125272918284], "psi": [0.02860495746637875, 0.03389254611238452, 0.030542644360361165, 0.0325169483166171, 0.02922418820217461, 0.029015303673717345, 0.0298324351307665, 0.029019530078756628, 0.03232950757006249], "truth": [0.027974595442104188, 0.0337282930942944, 0.030382786981967686, 0.03300036398380632, 0.029889147477277687, 0.027838817759365104, 0.02897398311239107, 0.028100686966859998, 0.03254418989396595], "status": "linear_converged"}]}/*END*/;
-const el=id=>document.getElementById(id),fmt=(x,k=6)=>x.toFixed(k).replace('.',','),names=['I','S','S²','S³'];
-let j=0,h=1;
-function vec(id,a,d){el(id).innerHTML=a.map(x=>'<span class="'+(!d&&x===3?'peak':!d&&x===1?'one':'')+'">'+fmt(x,d)+'</span>').join('')}
-function render(){
- const r=data.rows.find(t=>t.n===+el('n').value&&t.sigma===+el('sigma').value);
- const ds=data.points.map(p=>Math.hypot(...p.map((x,i)=>x-r.x[i]))),best=ds.indexOf(Math.min(...ds));
- el('powers').innerHTML=names.map((x,i)=>'<button aria-pressed="'+(i===h)+'" onclick="h='+i+';render()">'+x+'</button>').join('');
- vec('point',data.points[h],0);vec('estimate',r.x,3);el('err').textContent=fmt(r.error);
- el('nearest').textContent='Ближайшая точка — '+names[best]+'θ. Расстояние до выбранной точки — '+fmt(ds[h],4)+'.';
- const max=Math.max(...r.z,...r.psi)*1.04;
- el('bars').innerHTML=r.z.map((x,i)=>'<button class="bar" aria-pressed="'+(i===j)+'" onclick="j='+i+';render()"><b>'+(i+1)+'</b><div class="track"><div class="fill" style="width:'+100*x/max+'%"></div><i class="dot" style="left:'+100*r.psi[i]/max+'%"></i></div>'+fmt(x)+'</button>').join('');
- el('detail').textContent='Окно '+(j+1)+' · центр ('+data.centers[j].map(x=>fmt(x,1)).join(' ; ')+') · выборка '+fmt(r.z[j])+' · модель '+fmt(r.psi[j])+' · при истинном сигнале '+fmt(r.truth[j]);
+const element = id => document.getElementById(id);
+const format = (value, digits = 6) => value.toFixed(digits).replace('.', ',');
+const powers = ['I', 'S', 'S²', 'S³'];
+const tickCount = 4;
+const largestMean = Math.max(...data.rows.flatMap(row => [...row.z, ...row.psi]));
+const tickStep = Math.ceil(largestMean / tickCount * 100) / 100;
+const axisMax = tickStep * tickCount;
+
+let windowIndex = 0;
+let shift = 1;
+
+function renderVector(id, values, digits) {
+  element(id).innerHTML = values.map(value => {
+    const highlight = digits === 0 && value === 3 ? 'peak' : digits === 0 && value === 1 ? 'one' : '';
+    return `<span class="${highlight}">${format(value, digits)}</span>`;
+  }).join('');
 }
-el('n').onchange=el('sigma').onchange=render;el('reset').onclick=()=>{el('n').value='2000';el('sigma').value='.5';h=1;j=0;render()};render();
+
+element('ticks').innerHTML = Array.from({length: tickCount + 1}, (_, index) =>
+  `<span>${format(index * tickStep, 2)}</span>`
+).join('');
+
+function render(focusId) {
+  const scenario = data.rows.find(row => row.n === +element('n').value && row.sigma === +element('sigma').value);
+  const distances = data.points.map(point => Math.hypot(...point.map((value, index) => value - scenario.x[index])));
+  const nearest = distances.indexOf(Math.min(...distances));
+
+  element('powers').innerHTML = powers.map((label, index) =>
+    `<button id="shift-${index}" aria-pressed="${index === shift}" onclick="selectShift(${index})">${label}</button>`
+  ).join('');
+  renderVector('point', data.points[shift], 0);
+  renderVector('estimate', scenario.x, 3);
+  element('err').textContent = format(scenario.error);
+  element('nearest').textContent = `Ближайший сдвиг исходного сигнала — ${powers[nearest]}.`;
+
+  element('bars').innerHTML = scenario.z.map((observed, index) => {
+    const fitted = scenario.psi[index];
+    return `<button id="window-${index}" class="bar" aria-pressed="${index === windowIndex}"
+      aria-label="Окно ${index + 1}, по выборке ${format(observed)}, по найденному сигналу ${format(fitted)}"
+      onclick="selectWindow(${index})">
+      <b>${index + 1}</b>
+      <span class="track" style="--observed:${100 * observed / axisMax}%;--fitted:${100 * fitted / axisMax}%" aria-hidden="true">
+        <span class="fill"></span><span class="dot"></span>
+      </span>
+      <span>${format(observed)}</span>
+    </button>`;
+  }).join('');
+
+  const center = data.centers[windowIndex].map(value => format(value, 1)).join(' / ');
+  element('detail').textContent =
+    `Окно ${windowIndex + 1} · центр (${center}) · по выборке ${format(scenario.z[windowIndex])} · ` +
+    `по найденному сигналу ${format(scenario.psi[windowIndex])} · при истинном сигнале ${format(scenario.truth[windowIndex])}`;
+  if (focusId) element(focusId).focus({preventScroll: true});
+}
+
+function selectShift(index) {
+  shift = index;
+  render(`shift-${index}`);
+}
+
+function selectWindow(index) {
+  windowIndex = index;
+  render(`window-${index}`);
+}
+
+element('n').onchange = () => render();
+element('sigma').onchange = () => render();
+element('reset').onclick = () => {
+  element('n').value = '2000';
+  element('sigma').value = '.5';
+  shift = 1;
+  windowIndex = 0;
+  render();
+};
+render();
 </script></html>
