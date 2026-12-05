@@ -1,8 +1,8 @@
 # Orbit Recovery
 
-Восстановление орбиты по скалярным гауссовым окнам. Эта версия реализует базовую процедуру подгонки из «Tumen Orbit Recovery», §§ 1–6.
+Восстановление орбиты по скалярным гауссовым окнам.
 
-[Открыть интерактивный пример ↗](https://tumen10.github.io/orbit_recovery/) · [Пример из § 6](examples/README.md) · [Метод и параметры](docs/recovery.md)
+[Открыть интерактивный пример ↗](https://tumen10.github.io/orbit_recovery/) · [Пример](examples/README.md) · [Метод и параметры](docs/recovery.md)
 
 ## Как работает метод
 
