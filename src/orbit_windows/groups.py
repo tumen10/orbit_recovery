@@ -20,16 +20,17 @@ class FiniteGroup:
     При создании проверяются ортогональность, попарная различность и замкнутость
     относительно умножения, так что mats действительно задаёт группу, а равномерная
     мера на списке --- нормированную меру Хаара mu({g_h}) = 1/M.
+    Все четыре проверки используют один допуск tol (максимум модуля разности элементов).
     """
 
-    def __init__(self, mats, name="", tol=1e-10):
+    def __init__(self, mats, name="", tol=1e-9):
         G = np.array(mats, dtype=float)
         if G.ndim != 3 or G.shape[1] != G.shape[2] or not G.size or not np.isfinite(G).all():
             raise ValueError("mats: массив формы (M, d, d)")
         M, d, _ = G.shape
         I = np.eye(d)
         for g in G:
-            if np.max(np.abs(g.T @ g - I)) > 1e-9:
+            if np.max(np.abs(g.T @ g - I)) > tol:
                 raise ValueError("матрица не ортогональна")
         flat = G.reshape(M, -1)
         dist = np.max(np.abs(flat[:, None, :] - flat[None, :, :]), axis=2)
@@ -41,7 +42,7 @@ class FiniteGroup:
         for a in range(M):
             prod = (G[a] @ G).reshape(M, -1)
             dd = np.max(np.abs(prod[:, None, :] - flat[None, :, :]), axis=2)
-            if np.any(dd.min(axis=1) > 1e-8):
+            if np.any(dd.min(axis=1) > tol):
                 raise ValueError("список не замкнут относительно умножения")
         self.mats, self.M, self.d = G, M, d
         self.name = name
@@ -52,7 +53,7 @@ class FiniteGroup:
         return self.mats @ np.asarray(x, float)
 
     def __repr__(self):
-        return f"FiniteGroup({self.name or "finite"}, M={self.M}, d={self.d})"
+        return f"FiniteGroup({self.name or 'finite'}, M={self.M}, d={self.d})"
 
 
 def cyclic_shifts(d):
@@ -69,9 +70,14 @@ class SO2Action:
     """
 
     def __init__(self, freqs, d0=0):
-        self.freqs = [int(k) for k in freqs]
-        if any(k <= 0 for k in self.freqs):
+        freqs = list(freqs)
+        if not freqs:
+            raise ValueError("нужна хотя бы одна частота k_l")
+        if any(isinstance(k, bool) or not float(k).is_integer() or k <= 0 for k in freqs):
             raise ValueError("частоты k_l --- положительные целые")
+        if isinstance(d0, bool) or not float(d0).is_integer() or d0 < 0:
+            raise ValueError("d0 --- неотрицательное целое")
+        self.freqs = [int(k) for k in freqs]
         self.d0, self.L = int(d0), len(self.freqs)
         self.d = self.d0 + 2 * self.L
         self.exact = (self.d == 2 and self.freqs == [1])

@@ -16,10 +16,20 @@ from scipy.special import logsumexp
 
 
 def simulate(theta, group, sigma, n, rng=0, return_latent=False):
+    """Выборка модели (1) для FiniteGroup или SO2Action.
+
+    Для пары (узлы, веса) выборку не строим: узлы квадратуры --- не способ выбора по мере Хаара.
+    """
+    from .groups import FiniteGroup, SO2Action
+
+    if not isinstance(group, (FiniteGroup, SO2Action)):
+        raise ValueError("simulate: group --- FiniteGroup или SO2Action; по паре (узлы, веса) выборку не строим")
     rng = np.random.default_rng(rng)
     theta = np.asarray(theta, float)
+    if theta.ndim != 1 or theta.size != group.d:
+        raise ValueError(f"theta: вектор длины d = {group.d}")
     d = theta.size
-    if hasattr(group, "mats"):
+    if isinstance(group, FiniteGroup):
         h = rng.integers(0, group.M, size=n)
         xi = rng.standard_normal(size=(n, d))
         Y = np.einsum("nab,b->na", group.mats[h], theta) + sigma * xi
@@ -48,6 +58,10 @@ def width_rule(d, sigma):
 
 
 def _sqdist(A, B):
+    """||a - b||^2 для всех пар. Обе стороны сдвигаются на среднее B: расстояния не меняются,
+    а формула ||a||^2 + ||b||^2 - 2 a.b не теряет знаки при большом общем сдвиге данных."""
+    c = B.mean(0)
+    A, B = A - c, B - c
     return np.maximum((A * A).sum(1)[:, None] + (B * B).sum(1)[None, :] - 2 * A @ B.T, 0.0)
 
 

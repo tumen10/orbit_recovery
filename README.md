@@ -31,7 +31,7 @@ python examples/cyclic_shift.py
 | [examples](examples) | Пример сдвига и подготовка данных страницы |
 | [demo](demo) | Интерактивная демонстрация примера |
 | [docs](docs) | [Описание метода](docs/recovery.md) и [публикация страницы](docs/demo.md) |
-| [tests](tests) | Проверки формул и восстановления |
+| [tests](tests) | `test_section_5_5.py` — четыре проверки § 5.5; `test_section_6.py` — числа примера § 6; `test_review.py` — исправления по разбору кода; `test_recovery.py` — исходные проверки |
 
 ## Лицензия
 

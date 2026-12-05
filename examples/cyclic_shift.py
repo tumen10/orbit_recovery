@@ -14,7 +14,7 @@ CENTERS = np.array([
 def run_example():
     theta = np.array([3., 1., 0., 0.])
     group = cyclic_shifts(4)
-    Y = simulate(theta, group, sigma=.5, n=2000, rng=42)
+    Y = simulate(theta, group, sigma=.5, n=2000, rng=0)   # выборка § 6
     fit = recover(Y, group, sigma=.5, centers=CENTERS, s=1., rng=7)
     return theta, group, fit
 
